@@ -13,14 +13,15 @@ const signedOut: Auth = {
 }
 
 // opens the app at a path like /profile/alice.test with the real router
-export function renderAt(path: string) {
+// pass an auth to be signed in as someone
+export function renderAt(path: string, auth: Auth = signedOut) {
   // useProfile retries server errors so retryDelay 0 means the tests don't sit and wait
   const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }))
 
   render(
     <QueryClientProvider client={queryClient}>
-      <AuthContext value={signedOut}>
+      <AuthContext value={auth}>
         <RouterProvider router={router} />
       </AuthContext>
     </QueryClientProvider>,

@@ -1,6 +1,16 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Auth } from '../auth/auth-context.ts'
 import { renderAt } from '../test/render-at.tsx'
+
+function signedInAs(did: string): Auth {
+  return {
+    status: 'signed-in',
+    session: { did, handle: 'someone.test' },
+    signIn: async () => {},
+    signOut: async () => {},
+  }
+}
 
 const DID = 'did:plc:alice'
 const PDS = 'https://pds.example.com'
@@ -155,6 +165,21 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByText("Couldn't load projects.")).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+  })
+
+  it('only shows edit profile on your own page', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+  })
+
+  it("doesn't show edit profile on someone else's page", async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs('did:plc:someoneelse'))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
   })
 
   it('says so when the handle has no account', async () => {
