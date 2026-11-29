@@ -9,6 +9,7 @@ import { SelectedWork } from '../components/profile/SelectedWork.tsx'
 import { usePortfolioProfile } from '../profile/usePortfolioProfile.ts'
 import { ProfileNotFoundError, useProfile } from '../profile/useProfile.ts'
 import { useProjects } from '../profile/useProjects.ts'
+import { useSavePortfolioProfile } from '../profile/useSavePortfolioProfile.ts'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in
@@ -19,6 +20,7 @@ export function ProfilePage() {
   const projects = useProjects(profile?.did)
   const { data: portfolio } = usePortfolioProfile(profile?.did)
   const auth = useAuth()
+  const save = useSavePortfolioProfile(profile?.did)
   const [editing, setEditing] = useState(false)
 
   if (isPending) {
@@ -89,11 +91,13 @@ export function ProfilePage() {
             jobTitle: portfolio?.jobTitle ?? '',
             description: intro ?? '',
           }}
-          // saving comes in the next commit so for now save just closes the form
-          saving={false}
-          failed={false}
-          onSave={() => setEditing(false)}
-          onCancel={() => setEditing(false)}
+          saving={save.isPending}
+          failed={save.isError}
+          onSave={(fields) => save.mutate(fields, { onSuccess: () => setEditing(false) })}
+          onCancel={() => {
+            save.reset()
+            setEditing(false)
+          }}
         />
       ) : (
         <>

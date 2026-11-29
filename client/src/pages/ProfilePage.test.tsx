@@ -3,6 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../auth/auth-context.ts'
 import { renderAt } from '../test/render-at.tsx'
 
+// saving goes through the signed in session so fake that too
+// whatever gets saved is what getRecord sends back after
+let savedPortfolio: unknown = null
+const putRecord = vi.fn(async (_path: string, init: RequestInit) => {
+  savedPortfolio = { uri: 'at://saved', cid: 'saved', value: JSON.parse(String(init.body)).record }
+  return new Response('{}', { status: 200 })
+})
+vi.mock('../auth/oauth-client.ts', () => ({
+  restoreOAuthSession: async () => ({ fetchHandler: putRecord }),
+}))
+
 function signedInAs(did: string): Auth {
   return {
     status: 'signed-in',
@@ -50,9 +61,10 @@ function mockProfileResponse(
       return new Response(JSON.stringify({ id: DID, service }), { status: 200 })
     }
     if (url.includes('com.atproto.repo.getRecord')) {
+      const record = portfolio ?? savedPortfolio
       // null means they haven't made a portfolio profile so the pds says it isn't there
-      if (!portfolio) return new Response('{"error":"RecordNotFound"}', { status: 400 })
-      return new Response(JSON.stringify(portfolio), { status: 200 })
+      if (!record) return new Response('{"error":"RecordNotFound"}', { status: 400 })
+      return new Response(JSON.stringify(record), { status: 200 })
     }
     if (url.includes('com.atproto.repo.listRecords')) {
       return new Response(JSON.stringify({ records: projects }), { status: projectsStatus })
@@ -63,6 +75,8 @@ function mockProfileResponse(
 
 afterEach(() => {
   vi.restoreAllMocks()
+  putRecord.mockClear()
+  savedPortfolio = null
 })
 
 describe('ProfilePage', () => {
@@ -198,6 +212,39 @@ describe('ProfilePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+  })
+
+  it('saves your edits to your pds and shows them', async () => {
+    mockProfileResponse(200, {
+      did: DID,
+      handle: 'alice.test',
+      displayName: 'Alice',
+      description: 'bluesky bio',
+    })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    // starts with what was showing
+    expect(screen.getByLabelText('Full name')).toHaveValue('Alice')
+    expect(screen.getByLabelText('Intro')).toHaveValue('bluesky bio')
+
+    fireEvent.change(screen.getByLabelText('Job title'), { target: { value: 'Designer' } })
+    fireEvent.change(screen.getByLabelText('Intro'), { target: { value: 'I draw things' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // the form closes and the edit button comes back once it's saved
+    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    expect(screen.getByText('I draw things')).toBeInTheDocument()
+    expect(screen.getByText('Designer')).toBeInTheDocument()
+    // went to putRecord as alice's profile record
+    const body = JSON.parse(String(putRecord.mock.calls[0][1].body))
+    expect(putRecord.mock.calls[0][0]).toBe('/xrpc/com.atproto.repo.putRecord')
+    expect(body).toMatchObject({
+      repo: DID,
+      collection: 'com.at-folio.temp.profile',
+      rkey: 'self',
+      record: { fullName: 'Alice', jobTitle: 'Designer', description: 'I draw things' },
+    })
   })
 
   it('says so when the handle has no account', async () => {
