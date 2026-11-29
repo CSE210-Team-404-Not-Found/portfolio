@@ -1,5 +1,6 @@
 import { useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useAuth } from '../auth/auth-context.ts'
 import { ProfileFooter } from '../components/profile/ProfileFooter.tsx'
 import { ProfileHero } from '../components/profile/ProfileHero.tsx'
 import { ProfileNav } from '../components/profile/ProfileNav.tsx'
@@ -16,6 +17,7 @@ export function ProfilePage() {
   // needs their did so this one waits for the bluesky profile to load first
   const projects = useProjects(profile?.did)
   const { data: portfolio } = usePortfolioProfile(profile?.did)
+  const auth = useAuth()
 
   if (isPending) {
     return (
@@ -71,9 +73,23 @@ export function ProfilePage() {
   const avatar = portfolio?.avatarUrl ?? profile.avatar
   const intro = portfolio?.description ?? profile.description
 
+  // you can only edit your own page
+  const isOwner = auth.status === 'signed-in' && auth.session.did === profile.did
+
   return (
     <PageShell>
       <ProfileNav name={name} avatar={avatar} />
+      {isOwner && (
+        // doesn't do anything yet, the form comes in the next commit
+        <div className="flex justify-end pt-6">
+          <button
+            type="button"
+            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          >
+            Edit profile
+          </button>
+        </div>
+      )}
       <ProfileHero name={name} handle={shownHandle} jobTitle={portfolio?.jobTitle} intro={intro} />
       <SelectedWork handle={shownHandle} projects={projects.data} failed={projects.isError} />
       <ProfileFooter name={name} />
