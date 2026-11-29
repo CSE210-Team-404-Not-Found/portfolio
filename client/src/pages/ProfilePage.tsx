@@ -1,6 +1,7 @@
 import { useParams } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/auth-context.ts'
+import { EditProfileForm } from '../components/profile/EditProfileForm.tsx'
 import { ProfileFooter } from '../components/profile/ProfileFooter.tsx'
 import { ProfileHero } from '../components/profile/ProfileHero.tsx'
 import { ProfileNav } from '../components/profile/ProfileNav.tsx'
@@ -18,6 +19,7 @@ export function ProfilePage() {
   const projects = useProjects(profile?.did)
   const { data: portfolio } = usePortfolioProfile(profile?.did)
   const auth = useAuth()
+  const [editing, setEditing] = useState(false)
 
   if (isPending) {
     return (
@@ -79,18 +81,41 @@ export function ProfilePage() {
   return (
     <PageShell>
       <ProfileNav name={name} avatar={avatar} />
-      {isOwner && (
-        // doesn't do anything yet, the form comes in the next commit
-        <div className="flex justify-end pt-6">
-          <button
-            type="button"
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
-            Edit profile
-          </button>
-        </div>
+      {editing ? (
+        <EditProfileForm
+          // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
+          initial={{
+            fullName: name,
+            jobTitle: portfolio?.jobTitle ?? '',
+            description: intro ?? '',
+          }}
+          // saving comes in the next commit so for now save just closes the form
+          saving={false}
+          failed={false}
+          onSave={() => setEditing(false)}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          {isOwner && (
+            <div className="flex justify-end pt-6">
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+              >
+                Edit profile
+              </button>
+            </div>
+          )}
+          <ProfileHero
+            name={name}
+            handle={shownHandle}
+            jobTitle={portfolio?.jobTitle}
+            intro={intro}
+          />
+        </>
       )}
-      <ProfileHero name={name} handle={shownHandle} jobTitle={portfolio?.jobTitle} intro={intro} />
       <SelectedWork handle={shownHandle} projects={projects.data} failed={projects.isError} />
       <ProfileFooter name={name} />
     </PageShell>
