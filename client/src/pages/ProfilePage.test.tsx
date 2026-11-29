@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../auth/auth-context.ts'
 import { renderAt } from '../test/render-at.tsx'
@@ -180,6 +180,24 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
+  })
+
+  it('opens the edit form with what is showing and cancel closes it', async () => {
+    mockProfileResponse(200, {
+      did: DID,
+      handle: 'alice.test',
+      displayName: 'Alice',
+      description: 'bluesky bio',
+    })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    expect(screen.getByLabelText('Full name')).toHaveValue('Alice')
+    expect(screen.getByLabelText('Intro')).toHaveValue('bluesky bio')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
   })
 
   it('says so when the handle has no account', async () => {
