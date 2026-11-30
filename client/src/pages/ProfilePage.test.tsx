@@ -149,7 +149,7 @@ describe('ProfilePage', () => {
     expect(document.getElementById('about')).not.toBeNull()
 
     expect(screen.getByText(`© ${new Date().getFullYear()} Alice`)).toBeInTheDocument()
-    expect(screen.getByText('Made with OpenShowcase')).toBeInTheDocument()
+    expect(screen.getByText('Made with ATFolio')).toBeInTheDocument()
   })
 
   it('shows numbered project cards from their pds that link to each project', async () => {
