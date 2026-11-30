@@ -73,9 +73,8 @@ export function ProfilePage() {
   const shownHandle = profile.handle ?? handle
   // use the name from their portfolio first then bluesky and then just the handle
   const name = portfolio?.fullName || profile.displayName || shownHandle
-  // same for the picture and the intro
+  // same for the intro
   // portfolio is null when they haven't set one up so these fall back to bluesky
-  const avatar = portfolio?.avatarUrl ?? profile.avatar
   const intro = portfolio?.description ?? profile.description
 
   // you can only edit your own page
@@ -83,7 +82,7 @@ export function ProfilePage() {
 
   return (
     <PageShell>
-      <ProfileNav name={name} avatar={avatar} />
+      <ProfileNav name={name} email={portfolio?.email} />
       {editing ? (
         <EditProfileForm
           // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
@@ -115,19 +114,26 @@ export function ProfilePage() {
           )}
           <ProfileHero
             name={name}
-            handle={shownHandle}
             jobTitle={portfolio?.jobTitle}
+            headline={portfolio?.headline}
+            tagline={portfolio?.tagline}
+            availability={portfolio?.availability}
             intro={intro}
+            location={portfolio?.location}
+            openTo={portfolio?.openTo}
+            links={portfolio?.links}
+            email={portfolio?.email}
           />
         </>
       )}
       <SelectedWork
         handle={shownHandle}
         name={name}
+        subtitle={portfolio?.workSubtitle}
         projects={projects.data}
         failed={projects.isError}
       />
-      <ProfileClosing handle={shownHandle} />
+      <ProfileClosing handle={shownHandle} email={portfolio?.email} />
       <ProfileFooter name={name} />
     </PageShell>
   )
