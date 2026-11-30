@@ -89,7 +89,15 @@ export function ProfilePage() {
           initial={{
             fullName: name,
             jobTitle: portfolio?.jobTitle ?? '',
+            headline: portfolio?.headline ?? '',
+            tagline: portfolio?.tagline ?? '',
+            availability: portfolio?.availability ?? '',
             description: intro ?? '',
+            location: portfolio?.location ?? '',
+            openTo: portfolio?.openTo ?? '',
+            email: portfolio?.email ?? '',
+            links: portfolio?.links ?? [],
+            workSubtitle: portfolio?.workSubtitle ?? '',
           }}
           saving={save.isPending}
           failed={save.isError}
