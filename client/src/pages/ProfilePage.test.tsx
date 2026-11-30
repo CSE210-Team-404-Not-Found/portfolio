@@ -80,12 +80,11 @@ afterEach(() => {
 })
 
 describe('ProfilePage', () => {
-  it('shows the name and handle', async () => {
+  it('shows the name', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
-    expect(screen.getByText('@alice.test')).toBeInTheDocument()
   })
 
   it('uses the handle as the name when there is no display name', async () => {
@@ -123,6 +122,45 @@ describe('ProfilePage', () => {
     expect(screen.getByText('I make things')).toBeInTheDocument()
     // their portfolio intro wins over the bluesky bio
     expect(screen.queryByText('bluesky bio')).not.toBeInTheDocument()
+  })
+
+  it('shows the extra things they filled in', async () => {
+    const portfolio = {
+      uri: `at://${DID}/com.at-folio.temp.profile/self`,
+      cid: 'cid1',
+      value: {
+        fullName: 'Alice Smith',
+        headline: 'Curiosity, in many forms.',
+        tagline: 'I like bikes',
+        availability: 'Open for work',
+        location: 'San Diego',
+        openTo: 'internships',
+        email: 'alice@example.com',
+        links: [{ label: 'LinkedIn', url: 'https://linkedin.com/in/alice' }],
+        workSubtitle: 'Some stuff I made',
+      },
+    }
+    mockProfileResponse(200, { did: DID, handle: 'alice.test' }, twoProjects, 200, portfolio)
+    renderAt('/profile/alice.test')
+
+    // the headline takes the name's place and the name moves to the top bar
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Curiosity, in many forms.' }),
+    ).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Portfolio sections' })
+    expect(within(nav).getByText('Alice Smith')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /Let's talk/ })).toHaveAttribute(
+      'href',
+      'mailto:alice@example.com',
+    )
+    expect(screen.getByText('I like bikes')).toBeInTheDocument()
+    expect(screen.getByText('Open for work')).toBeInTheDocument()
+    expect(screen.getByText('Based in San Diego. Open to internships.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute(
+      'href',
+      'https://linkedin.com/in/alice',
+    )
+    expect(screen.getByText('Some stuff I made')).toBeInTheDocument()
   })
 
   it('uses their bluesky bio when they have no portfolio profile', async () => {

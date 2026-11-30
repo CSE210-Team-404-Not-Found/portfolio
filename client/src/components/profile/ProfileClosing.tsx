@@ -1,6 +1,6 @@
 // the big band above the footer in figma
-// figma has an email button here but nothing stores an email yet so it goes to their bluesky for now
-export function ProfileClosing({ handle }: { handle: string }) {
+// the button emails them if they added an email and goes to their bluesky if not
+export function ProfileClosing({ handle, email }: { handle: string; email?: string }) {
   return (
     <section
       aria-label="Get in touch"
@@ -11,12 +11,12 @@ export function ProfileClosing({ handle }: { handle: string }) {
         <span className="block text-neutral-500 dark:text-neutral-400">Let's make something.</span>
       </p>
       <a
-        href={`https://bsky.app/profile/${handle}`}
+        href={email ? `mailto:${email}` : `https://bsky.app/profile/${handle}`}
         target="_blank"
         rel="noreferrer"
         className="shrink-0 rounded-lg bg-neutral-900 px-6 py-3 text-sm text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
       >
-        Say hi on Bluesky ↗
+        {email ? 'Email ↗' : 'Say hi on Bluesky ↗'}
       </a>
     </section>
   )
