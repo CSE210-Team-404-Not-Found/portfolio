@@ -5,6 +5,19 @@ import { getPdsUrl } from './resolve-pds.ts'
 
 const PROFILE_COLLECTION = 'com.at-folio.temp.profile'
 
+const TEXT_FIELDS = [
+  'fullName',
+  'jobTitle',
+  'headline',
+  'tagline',
+  'availability',
+  'description',
+  'location',
+  'openTo',
+  'email',
+  'workSubtitle',
+] as const
+
 async function savePortfolioProfile(did: string, fields: ProfileFields) {
   // oauth-client is loaded with import() everywhere since it's most of the app's javascript
   const { restoreOAuthSession } = await import('../auth/oauth-client.ts')
@@ -14,16 +27,19 @@ async function savePortfolioProfile(did: string, fields: ProfileFields) {
   // that way the avatar and anything else we don't edit yet doesn't get wiped
   const pdsUrl = await getPdsUrl(did)
   const existing = await getRecord<Record<string, unknown>>(pdsUrl, did, PROFILE_COLLECTION, 'self')
-  const record: Record<string, unknown> = {
-    ...existing?.value,
-    $type: PROFILE_COLLECTION,
-    fullName: fields.fullName.trim(),
-    jobTitle: fields.jobTitle.trim(),
-    description: fields.description.trim(),
+  const record: Record<string, unknown> = { ...existing?.value, $type: PROFILE_COLLECTION }
+  for (const key of TEXT_FIELDS) {
+    // leave out empty ones so they don't show (and the intro falls back to the bluesky bio)
+    const value = fields[key].trim()
+    if (value) record[key] = value
+    else delete record[key]
   }
-  // leave out empty ones so the page falls back to the bluesky bio
-  if (!record.jobTitle) delete record.jobTitle
-  if (!record.description) delete record.description
+  // half filled in links get dropped
+  const links = fields.links
+    .map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
+    .filter((link) => link.label && link.url)
+  if (links.length > 0) record.links = links
+  else delete record.links
 
   // the session signs the request so it goes to their pds as them
   const response = await session.fetchHandler('/xrpc/com.atproto.repo.putRecord', {
