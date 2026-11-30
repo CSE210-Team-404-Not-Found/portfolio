@@ -2,6 +2,7 @@ import { useParams } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/auth-context.ts'
 import { EditProfileForm } from '../components/profile/EditProfileForm.tsx'
+import { ProfileClosing } from '../components/profile/ProfileClosing.tsx'
 import { ProfileFooter } from '../components/profile/ProfileFooter.tsx'
 import { ProfileHero } from '../components/profile/ProfileHero.tsx'
 import { ProfileNav } from '../components/profile/ProfileNav.tsx'
@@ -120,7 +121,13 @@ export function ProfilePage() {
           />
         </>
       )}
-      <SelectedWork handle={shownHandle} projects={projects.data} failed={projects.isError} />
+      <SelectedWork
+        handle={shownHandle}
+        name={name}
+        projects={projects.data}
+        failed={projects.isError}
+      />
+      <ProfileClosing handle={shownHandle} />
       <ProfileFooter name={name} />
     </PageShell>
   )
