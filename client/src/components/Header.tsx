@@ -24,7 +24,7 @@ export function Header() {
   return (
     <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
       <Link to="/" className="font-semibold">
-        OpenShowcase
+        ATFolio
       </Link>
       {auth.status === 'loading' && returningFromSignIn && (
         <span
