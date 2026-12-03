@@ -5,6 +5,7 @@ import projectLexicon, { type Main as ProjectRecord } from '../../lexicons/com/a
 import { getBlobUrl } from '../../profile/blob-url.ts'
 import { isNotAllowed, isRecordNotFound, signedInClient } from '../../profile/pds-client.ts'
 import { getPdsUrl } from '../../profile/resolve-pds.ts'
+import { incrementEditCount } from '../../collaboration/edit-counts.ts'
 import { projectExtensions } from './editor/extensions.ts'
 import {
   EditorError,
@@ -115,6 +116,9 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
   const thumbnail = draft.thumbnailFile ? await uploadBlob(draft.thumbnailFile) : savedThumbnail
   const record = {
     ...kept,
+    // projects made before collaboration get one the next time they're saved
+    projectId: existing.projectId ?? crypto.randomUUID(),
+    edits: incrementEditCount(existing.edits ?? [], did as DidString),
     title,
     summary,
     descriptionFormat: 'tiptap-media-v1',

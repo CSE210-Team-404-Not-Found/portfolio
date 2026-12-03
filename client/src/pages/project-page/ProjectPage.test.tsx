@@ -62,6 +62,8 @@ const savedProject = {
     summary: 'Bike racks around campus',
     thumbnail: { $type: 'blob', ref: { $link: THUMB_CID }, mimeType: 'image/png', size: 1 },
     tiptapJson: { $type: 'blob', ref: { $link: JSON_CID }, mimeType: 'application/json', size: 1 },
+    projectId: 'bike-map-id',
+    edits: [{ did: 'did:plc:bob', count: 2 }],
     // something another app added, saving shouldn't drop it
     tags: ['maps'],
   },
@@ -159,6 +161,12 @@ describe('ProjectPage', () => {
       tiptapJson: { ref: { $link: UPLOADED_CIDS['application/json'] } },
       tiptapHtml: { ref: { $link: UPLOADED_CIDS['text/html'] } },
       tags: ['maps'],
+      // same project, one more edit by alice
+      projectId: 'bike-map-id',
+      edits: [
+        { did: 'did:plc:bob', count: 2 },
+        { did: DID, count: 1 },
+      ],
     })
     const htmlUpload = fetchHandler.mock.calls.find(
       ([path, init]) => path.endsWith('uploadBlob') && init.body instanceof Blob && init.body.type === 'text/html',
@@ -214,7 +222,12 @@ describe('NewProjectPage', () => {
       collection: 'com.at-folio.project',
       record: { title: 'Study Bot', summary: 'Pairs up classmates' },
     })
-    expect(sentTo('createRecord').record).not.toHaveProperty('thumbnail')
+    const created = sentTo('createRecord').record
+    expect(created).not.toHaveProperty('thumbnail')
+    // a new project gets its own id and counts the first edit
+    expect(created.projectId).toEqual(expect.any(String))
+    expect(created.projectId).not.toBe('bike-map-id')
+    expect(created.edits).toEqual([{ did: DID, count: 1 }])
   })
 
   it('only lets you add projects to your own profile', async () => {
