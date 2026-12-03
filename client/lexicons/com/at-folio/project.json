@@ -73,7 +73,56 @@
               "tiptap-media-v1"
             ],
             "description": "Document format including image, YouTube, audioRecording and model3d nodes."
+          },
+          "projectId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Random ID made when the project is created. Every collaborator's copy of the project has the same one."
+          },
+          "collaborators": {
+            "type": "array",
+            "maxLength": 50,
+            "items": { "type": "ref", "ref": "#collaborator" },
+            "description": "The people this user accepts changes to the project from. Each collaborator keeps their own list. Someone is credited only when they list each other."
+          },
+          "edits": {
+            "type": "array",
+            "maxLength": 100,
+            "items": { "type": "ref", "ref": "#editCount" },
+            "description": "How many edits from each person this copy includes. Used to tell which copy is ahead, or whether two copies were edited at the same time."
           }
+        }
+      }
+    },
+    "collaborator": {
+      "type": "object",
+      "required": ["did", "invitedAt"],
+      "properties": {
+        "did": {
+          "type": "string",
+          "format": "did",
+          "description": "The collaborator's account."
+        },
+        "invitedAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "When this user added them."
+        }
+      }
+    },
+    "editCount": {
+      "type": "object",
+      "required": ["did", "count"],
+      "properties": {
+        "did": {
+          "type": "string",
+          "format": "did",
+          "description": "Whose edits these are."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many of their edits this copy includes."
         }
       }
     }
