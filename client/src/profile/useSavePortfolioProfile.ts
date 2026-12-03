@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { ProfileFields } from '../components/profile/EditProfileForm.tsx'
+import type { ProfileFields } from '../pages/profile-page/EditProfileForm.tsx'
 import { getRecord } from './read-records.ts'
 import { getPdsUrl } from './resolve-pds.ts'
 
