@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
 import { renderAt } from '../../test/render-at.tsx'
@@ -69,13 +69,42 @@ const savedProject = {
   },
 }
 
+// people alice works with
+const BOB = 'did:plc:bob'
+const CAROL = 'did:plc:carol'
+const DAVE = 'did:plc:dave'
+const HANDLES: Record<string, string> = { [BOB]: 'bob.test', [CAROL]: 'carol.test', [DAVE]: 'dave.test' }
+
+// carol has her own copy of the project that lists alice back, so she has joined
+const carolsCopy = {
+  uri: `at://${CAROL}/com.at-folio.project/${RKEY}`,
+  cid: RECORD_CID,
+  value: {
+    $type: 'com.at-folio.project',
+    title: 'Bike Map',
+    summary: 'Bike racks around campus',
+    projectId: 'bike-map-id',
+    collaborators: [{ did: DID, invitedAt: '2026-12-09T00:00:00.000Z' }],
+  },
+}
+
 // fakes bluesky's getProfile plus plc.directory and their pds
 // getRecord gets whatever status and body the test passes in
 function mockServers(recordStatus: number, recordBody: unknown) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input)
     if (url.includes('app.bsky.actor.getProfile')) {
+      const actor = new URL(url).searchParams.get('actor')!
+      if (HANDLES[actor]) return Response.json({ did: actor, handle: HANDLES[actor] }, { status: 200 })
       return Response.json({ did: DID, handle: 'alice.test' }, { status: 200 })
+    }
+    if (url.includes('app.bsky.actor.searchActorsTypeahead')) {
+      // alice shows up in her own search, but she can't add herself
+      const actors = [
+        { did: DID, handle: 'alice.test' },
+        { did: DAVE, handle: 'dave.test', displayName: 'Dave' },
+      ]
+      return Response.json({ actors }, { status: 200 })
     }
     if (url.startsWith('https://plc.directory/')) {
       const service = [
@@ -90,7 +119,8 @@ function mockServers(recordStatus: number, recordBody: unknown) {
       return Response.json(savedDocument, { status: 200 })
     }
     if (url.includes('com.atproto.repo.listRecords')) {
-      return Response.json({ records: [] }, { status: 200 })
+      const records = url.includes(`repo=${encodeURIComponent(CAROL)}`) ? [carolsCopy] : []
+      return Response.json({ records }, { status: 200 })
     }
     return new Response('{}', { status: 404 })
   })
@@ -124,8 +154,9 @@ describe('ProjectPage', () => {
       'href',
       '/profile/alice.test',
     )
-    // not their project so no editing
+    // not their project so no editing, and their collaborator list is private
     expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Collaborators' })).toBeNull()
   })
 
   it('says so when the project does not exist', async () => {
@@ -203,6 +234,73 @@ describe('ProjectPage', () => {
       collection: 'com.at-folio.project',
       rkey: RKEY,
     })
+  })
+})
+
+describe('Collaborators', () => {
+  // bob was invited 9 days ago and hasn't joined, carol has
+  const projectWithCollaborators = {
+    ...savedProject,
+    value: {
+      ...savedProject.value,
+      collaborators: [
+        { did: BOB, invitedAt: '2026-12-01T00:00:00.000Z' },
+        { did: CAROL, invitedAt: '2026-12-09T00:00:00.000Z' },
+      ],
+    },
+  }
+
+  beforeEach(() => {
+    // only the date is faked so the requests still run
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T00:00:00.000Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows who has joined and points out invites over a week old', async () => {
+    mockServers(200, projectWithCollaborators)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    const bob = (await screen.findByText('@bob.test')).closest('li')!
+    expect(await within(bob).findByText('Pending for over a week')).toBeInTheDocument()
+    const carol = screen.getByText('@carol.test').closest('li')!
+    expect(await within(carol).findByText('Joined')).toBeInTheDocument()
+  })
+
+  it('adds someone found by searching, without counting it as an edit', async () => {
+    mockServers(200, projectWithCollaborators)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.change(await screen.findByLabelText('Add a collaborator'), { target: { value: 'da' } })
+    const dave = await screen.findByRole('button', { name: /@dave\.test/ })
+    // alice is left out of her own results
+    expect(screen.queryByRole('button', { name: /@alice\.test/ })).toBeNull()
+    fireEvent.click(dave)
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record).toMatchObject({
+      projectId: 'bike-map-id',
+      edits: savedProject.value.edits,
+      collaborators: [
+        ...projectWithCollaborators.value.collaborators,
+        { did: DAVE, invitedAt: '2026-12-10T00:00:00.000Z' },
+      ],
+    })
+  })
+
+  it('removes someone from the list', async () => {
+    mockServers(200, projectWithCollaborators)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove @bob.test' }))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record.collaborators).toEqual([
+      { did: CAROL, invitedAt: '2026-12-09T00:00:00.000Z' },
+    ])
   })
 })
 
