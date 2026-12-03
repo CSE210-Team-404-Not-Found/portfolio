@@ -6,6 +6,7 @@
   "scripts": {
     "lex:build": "lex build --lexicons ./lexicons --out ./src/lexicons --index-file --override",
     "dev": "npm run lex:build && vite",
+    "dev:docker": "npm run lex:build && vite --mode docker",
     "build": "npm run lex:build && tsc -b && vite build",
     "lint": "eslint .",
     "test": "npm run lex:build && vitest run",
