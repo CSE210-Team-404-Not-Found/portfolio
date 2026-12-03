@@ -1,6 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { ProfileNotFoundError, useProfile } from '../profile/useProfile.ts'
-import { useProject } from '../profile/useProjects.ts'
+import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
+import { useProject } from '../../profile/useProjects.ts'
 
 // placeholder so the project cards on the profile page have somewhere to go
 // the actual project page is a different issue
