@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Router, and TanStack Query.
+
+## Principles
+
+- **YAGNI** — Build only what the current task needs. No speculative props, options, config, or abstractions "for later."
+- **KISS** — Prefer the simplest solution that works. Plain code over clever code.
+- **DRY, but not too early** — Extract shared code once it's repeated about three times, not before. A little duplication beats the wrong abstraction.
+- **Small, focused changes** — Touch only what the task requires. Don't refactor, rename, or reformat unrelated code.
+- **Match existing patterns** — Before adding something new, look for how the codebase already does it and follow that.
+- **No new dependencies** without asking first.
+- **Delete dead code** instead of commenting it out.
+
+## React
+
+- Function components and hooks only.
+- Keep components small; split when a component does more than one job.
+- Keep state as local as possible. Don't add global state unless it's truly shared.
+- Derive values during render instead of syncing them with `useEffect`. Avoid `useEffect` unless you're syncing with something outside React.
+- Don't add `useMemo` / `useCallback` unless there's a measured or obvious need.
+
+## TypeScript
+
+- No `any`. Use `unknown` and narrow if the type is genuinely unknown.
+- Let inference work; only annotate where it adds clarity (function params, exported APIs).
+- Prefer `type` aliases and simple unions over complex generics.
+
+## TanStack Query
+
+- All server data goes through TanStack Query — don't fetch in `useEffect` or copy query data into `useState`.
+- Keep query keys consistent and colocated with their query functions.
+- Invalidate or update the cache after mutations instead of manually refetching.
+
+## TanStack Router
+
+- Add pages as routes in the existing router setup; follow the current route structure.
+- Use the router's typed `Link`, params, and search params rather than building URLs by hand.
+
+## Tailwind CSS
+
+- Style with Tailwind utility classes. Don't add new CSS files or inline `style` objects unless Tailwind can't do it.
+- Don't create wrapper components just to bundle classes; extract a component only when it has real reuse.
+- Keep class lists readable; group layout, spacing, then visual classes.
+
+## Testing
+
+- Use Vitest and Testing Library.
+- Test behavior the user sees, not implementation details.
+- Add or update tests for the logic you change. Don't write tests for trivial markup.
+
+## Before finishing a task
+
+- Run the linter, type check, and tests, and make sure they pass.
+- Remove leftover `console.log`s, unused imports, and TODOs you added.

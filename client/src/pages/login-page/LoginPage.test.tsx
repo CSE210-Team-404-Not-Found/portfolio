@@ -222,4 +222,26 @@ describe('Header', () => {
     expect(await screen.findByText('Your account')).toBeInTheDocument()
     expect(screen.queryByText('@handle.invalid')).not.toBeInTheDocument()
   })
+
+  it('links the name and avatar to your profile page', async () => {
+    renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/')
+
+    const link = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
+    expect(link).toHaveAttribute('href', '/profile/maya.bsky.social')
+  })
+
+  it('links to your profile by did when the handle is unconfirmed', async () => {
+    renderApp(
+      {
+        initial: {
+          status: 'signed-in',
+          session: { did: 'did:plc:test', handle: 'handle.invalid' },
+        },
+      },
+      '/',
+    )
+
+    const link = await screen.findByRole('link', { name: /Your account/ })
+    expect(link).toHaveAttribute('href', '/profile/did%3Aplc%3Atest')
+  })
 })
