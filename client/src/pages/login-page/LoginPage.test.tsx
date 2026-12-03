@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Auth, AuthContext, type AuthState } from '../auth/auth-context.ts'
-import { authError } from '../auth/errors.ts'
-import { createAppRouter } from '../router.ts'
+import { type Auth, AuthContext, type AuthState } from '../../auth/auth-context.ts'
+import { authError } from '../../auth/errors.ts'
+import { createAppRouter } from '../../router.ts'
 
 type SetState = (state: AuthState) => void
 

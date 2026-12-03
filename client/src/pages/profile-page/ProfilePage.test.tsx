@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Auth } from '../auth/auth-context.ts'
-import { renderAt } from '../test/render-at.tsx'
+import type { Auth } from '../../auth/auth-context.ts'
+import { renderAt } from '../../test/render-at.tsx'
 
 // saving goes through the signed in session so fake that too
 // whatever gets saved is what getRecord sends back after
@@ -10,7 +10,7 @@ const putRecord = vi.fn(async (_path: string, init: RequestInit) => {
   savedPortfolio = { uri: 'at://saved', cid: 'saved', value: JSON.parse(String(init.body)).record }
   return new Response('{}', { status: 200 })
 })
-vi.mock('../auth/oauth-client.ts', () => ({
+vi.mock('../../auth/oauth-client.ts', () => ({
   restoreOAuthSession: async () => ({ fetchHandler: putRecord }),
 }))
 

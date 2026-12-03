@@ -6,9 +6,9 @@ import {
 } from '@tanstack/react-router'
 import { RootLayout } from './components/RootLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
-import { LoginPage } from './pages/LoginPage.tsx'
-import { ProfilePage } from './pages/ProfilePage.tsx'
-import { ProjectPage } from './pages/ProjectPage.tsx'
+import { LoginPage } from './pages/login-page/LoginPage.tsx'
+import { ProfilePage } from './pages/profile-page/ProfilePage.tsx'
+import { ProjectPage } from './pages/project-page/ProjectPage.tsx'
 
 const rootRoute = createRootRoute({ component: RootLayout })
 
