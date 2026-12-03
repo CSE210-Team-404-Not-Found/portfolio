@@ -56,17 +56,32 @@ function SignedInUser({ did, handle }: { did: string; handle: string }) {
   // The handle can be unconfirmed (e.g. its server is briefly down); fall back to the display name.
   const label = handle === INVALID_HANDLE ? (profile?.displayName ?? 'Your account') : `@${handle}`
 
+  // The profile route takes a handle or a did; use the did when the handle is unconfirmed.
+  const profileId = handle === INVALID_HANDLE ? did : handle
+
   return (
-    <div className="flex items-center gap-3">
-      <Avatar src={profile?.avatar} label={label} />
-      <span className="text-sm">{label}</span>
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+    // The menu opens on hover, and on keyboard focus anywhere inside (focus-within).
+    <div className="group relative">
+      <Link
+        to="/profile/$handle"
+        params={{ handle: profileId }}
+        className="flex items-center gap-3 rounded-full py-1 pr-1 pl-3 hover:bg-neutral-100 dark:hover:bg-neutral-800"
       >
-        Sign out
-      </button>
+        <span className="text-sm">{label}</span>
+        <Avatar src={profile?.avatar} label={label} />
+      </Link>
+      {/* pt-2 instead of a margin so the pointer can cross the gap without closing the menu. */}
+      <div className="invisible absolute top-full right-0 z-10 pt-2 opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+        <div className="min-w-40 rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="block w-full px-4 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
