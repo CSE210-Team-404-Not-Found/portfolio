@@ -12,11 +12,11 @@
 /**
  * What the app asks the user to allow. `atproto` identifies the account; the
  * repo scopes grant profile and project record writes. Blob scopes allow the
- * image, JSON, and HTML uploads used by those records. Users with an older
+ * image, JSON, HTML, audio, and GLB (3D model) uploads used by those records. Users with an older
  * session need to sign in again to grant these permissions.
  */
 export const OAUTH_SCOPE =
-  'atproto repo:com.at-folio.temp.profile repo:com.at-folio.temp.project blob:image/* blob:application/json blob:text/html'
+  'atproto repo:com.at-folio.profile repo:com.at-folio.project blob:image/* blob:application/json blob:text/html blob:audio/* blob:model/gltf-binary'
 
 /** Shown to the user on their authorization server's consent screen. */
 const CLIENT_NAME = 'ATFolio'

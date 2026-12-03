@@ -3,15 +3,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
 import { renderAt } from '../../test/render-at.tsx'
 
+// a record's cid, any valid one does
+const CID = 'bafyreid3amaa7flxa6rj5a4k3hz4a5zpm6a5zo7taazvw7uxyixdxjeb7m'
+
 // saving goes through the signed in session so fake that too
 // whatever gets saved is what getRecord sends back after
 let savedPortfolio: unknown = null
-const putRecord = vi.fn(async (_path: string, init: RequestInit) => {
-  savedPortfolio = { uri: 'at://saved', cid: 'saved', value: JSON.parse(String(init.body)).record }
-  return new Response('{}', { status: 200 })
+const sessionFetch = vi.fn(async (path: string, init: RequestInit) => {
+  // saving reads what's there first
+  if (path.startsWith('/xrpc/com.atproto.repo.getRecord')) {
+    if (!savedPortfolio) return Response.json({ error: 'RecordNotFound' }, { status: 400 })
+    return Response.json(savedPortfolio)
+  }
+  const uri = `at://${DID}/com.at-folio.profile/self`
+  savedPortfolio = { uri, cid: CID, value: JSON.parse(String(init.body)).record }
+  return Response.json({ uri, cid: CID })
 })
 vi.mock('../../auth/oauth-client.ts', () => ({
-  restoreOAuthSession: async () => ({ fetchHandler: putRecord }),
+  restoreOAuthSession: async (did: string) => ({ did, fetchHandler: sessionFetch }),
 }))
 
 function signedInAs(did: string): Auth {
@@ -29,9 +38,9 @@ const PDS = 'https://pds.example.com'
 // a project record like the ones on someone's pds
 function projectRecord(rkey: string, title: string, summary: string) {
   return {
-    uri: `at://${DID}/com.at-folio.temp.project/${rkey}`,
-    cid: rkey,
-    value: { title, summary },
+    uri: `at://${DID}/com.at-folio.project/${rkey}`,
+    cid: CID,
+    value: { $type: 'com.at-folio.project', title, summary },
   }
 }
 
@@ -52,22 +61,22 @@ function mockProfileResponse(
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input)
     if (url.includes('app.bsky.actor.getProfile')) {
-      return new Response(JSON.stringify(body), { status })
+      return Response.json(body, { status })
     }
     if (url.startsWith('https://plc.directory/')) {
       const service = [
         { id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: PDS },
       ]
-      return new Response(JSON.stringify({ id: DID, service }), { status: 200 })
+      return Response.json({ id: DID, service }, { status: 200 })
     }
     if (url.includes('com.atproto.repo.getRecord')) {
       const record = portfolio ?? savedPortfolio
       // null means they haven't made a portfolio profile so the pds says it isn't there
-      if (!record) return new Response('{"error":"RecordNotFound"}', { status: 400 })
-      return new Response(JSON.stringify(record), { status: 200 })
+      if (!record) return Response.json({ error: 'RecordNotFound' }, { status: 400 })
+      return Response.json(record, { status: 200 })
     }
     if (url.includes('com.atproto.repo.listRecords')) {
-      return new Response(JSON.stringify({ records: projects }), { status: projectsStatus })
+      return Response.json({ records: projects }, { status: projectsStatus })
     }
     return new Response('{}', { status: 404 })
   })
@@ -75,7 +84,7 @@ function mockProfileResponse(
 
 afterEach(() => {
   vi.restoreAllMocks()
-  putRecord.mockClear()
+  sessionFetch.mockClear()
   savedPortfolio = null
 })
 
@@ -98,9 +107,10 @@ describe('ProfilePage', () => {
 
   it('shows the name, job title and intro from their portfolio profile', async () => {
     const portfolio = {
-      uri: `at://${DID}/com.at-folio.temp.profile/self`,
-      cid: 'cid1',
+      uri: `at://${DID}/com.at-folio.profile/self`,
+      cid: CID,
       value: {
+        $type: 'com.at-folio.profile',
         fullName: 'Alice Smith',
         jobTitle: 'Student developer',
         description: 'I make things',
@@ -126,9 +136,10 @@ describe('ProfilePage', () => {
 
   it('shows the extra things they filled in', async () => {
     const portfolio = {
-      uri: `at://${DID}/com.at-folio.temp.profile/self`,
-      cid: 'cid1',
+      uri: `at://${DID}/com.at-folio.profile/self`,
+      cid: CID,
       value: {
+        $type: 'com.at-folio.profile',
         fullName: 'Alice Smith',
         headline: 'Curiosity, in many forms.',
         tagline: 'I like bikes',
@@ -224,6 +235,10 @@ describe('ProfilePage', () => {
     renderAt('/profile/alice.test', signedInAs(DID))
 
     expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New project' })).toHaveAttribute(
+      'href',
+      '/profile/alice.test/project/new',
+    )
   })
 
   it("doesn't show edit profile on someone else's page", async () => {
@@ -232,6 +247,7 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'New project' })).not.toBeInTheDocument()
   })
 
   it('opens the edit form with what is showing and cancel closes it', async () => {
@@ -275,11 +291,10 @@ describe('ProfilePage', () => {
     expect(screen.getByText('I draw things')).toBeInTheDocument()
     expect(screen.getByText('Designer')).toBeInTheDocument()
     // went to putRecord as alice's profile record
-    const body = JSON.parse(String(putRecord.mock.calls[0][1].body))
-    expect(putRecord.mock.calls[0][0]).toBe('/xrpc/com.atproto.repo.putRecord')
-    expect(body).toMatchObject({
+    const put = sessionFetch.mock.calls.find(([path]) => path === '/xrpc/com.atproto.repo.putRecord')!
+    expect(JSON.parse(String(put[1].body))).toMatchObject({
       repo: DID,
-      collection: 'com.at-folio.temp.profile',
+      collection: 'com.at-folio.profile',
       rkey: 'self',
       record: { fullName: 'Alice', jobTitle: 'Designer', description: 'I draw things' },
     })

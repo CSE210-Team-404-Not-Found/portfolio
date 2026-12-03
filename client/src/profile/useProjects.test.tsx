@@ -6,6 +6,7 @@ import { useProjects } from './useProjects.ts'
 
 const DID = 'did:plc:abc123'
 const PDS = 'https://pds.example.com'
+const THUMB_CID = 'bafkreiaf53wc24eek2knhoujvwpbynfwwtmamj24hrr3qqsbuqfoiwi4uq'
 
 // no retries here so the error test doesn't sit and wait
 function makeWrapper() {
@@ -24,10 +25,10 @@ function mockServers(listStatus: number, listBody: unknown) {
       const service = [
         { id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: PDS },
       ]
-      return new Response(JSON.stringify({ id: DID, service }), { status: 200 })
+      return Response.json({ id: DID, service }, { status: 200 })
     }
     if (url.includes('com.atproto.repo.listRecords')) {
-      return new Response(JSON.stringify(listBody), { status: listStatus })
+      return Response.json(listBody, { status: listStatus })
     }
     return new Response('{}', { status: 404 })
   })
@@ -42,14 +43,15 @@ describe('useProjects', () => {
     mockServers(200, {
       records: [
         {
-          uri: `at://${DID}/com.at-folio.temp.project/3lbreal01`,
-          cid: 'cid1',
+          uri: `at://${DID}/com.at-folio.project/3lbrealbike2a`,
+          cid: 'bafyreid3amaa7flxa6rj5a4k3hz4a5zpm6a5zo7taazvw7uxyixdxjeb7m',
           value: {
+            $type: 'com.at-folio.project',
             title: 'Bike Map',
             summary: 'Bike racks on campus',
             thumbnail: {
               $type: 'blob',
-              ref: { $link: 'bafkreithumb' },
+              ref: { $link: THUMB_CID },
               mimeType: 'image/png',
               size: 10,
             },
@@ -62,10 +64,10 @@ describe('useProjects', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     const [project] = result.current.data!
-    expect(project.rkey).toBe('3lbreal01')
+    expect(project.rkey).toBe('3lbrealbike2a')
     expect(project.title).toBe('Bike Map')
     expect(project.summary).toBe('Bike racks on campus')
-    expect(project.thumbnailUrl).toContain('cid=bafkreithumb')
+    expect(project.thumbnailUrl).toContain(`cid=${THUMB_CID}`)
   })
 
   it('gives back an empty list when they have no projects', async () => {
