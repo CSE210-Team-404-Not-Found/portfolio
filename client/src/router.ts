@@ -8,6 +8,7 @@ import { RootLayout } from './components/RootLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoginPage } from './pages/login-page/LoginPage.tsx'
 import { ProfilePage } from './pages/profile-page/ProfilePage.tsx'
+import { NewProjectPage } from './pages/project-page/NewProjectPage.tsx'
 import { ProjectPage } from './pages/project-page/ProjectPage.tsx'
 
 const rootRoute = createRootRoute({ component: RootLayout })
@@ -36,7 +37,20 @@ const projectRoute = createRoute({
   component: ProjectPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, loginRoute, profileRoute, projectRoute])
+// a fixed path wins over $pid, and rkeys are never "new"
+const newProjectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile/$handle/project/new',
+  component: NewProjectPage,
+})
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  loginRoute,
+  profileRoute,
+  projectRoute,
+  newProjectRoute,
+])
 
 /** Tests pass a memory history; the app uses the browser's history. */
 export function createAppRouter(history?: RouterHistory) {

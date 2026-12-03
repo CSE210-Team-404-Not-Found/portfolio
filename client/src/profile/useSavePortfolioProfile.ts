@@ -1,12 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import profileLexicon, { type Link, type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
 import type { ProfileFields } from '../pages/profile-page/EditProfileForm.tsx'
-import { getRecord } from './read-records.ts'
-import { getPdsUrl } from './resolve-pds.ts'
+import { isRecordNotFound, signedInClient } from './pds-client.ts'
 
-const PROFILE_COLLECTION = 'com.at-folio.temp.profile'
-
-const TEXT_FIELDS = [
-  'fullName',
+// fullName is left out since it's required and always set
+const OPTIONAL_TEXT_FIELDS = [
   'jobTitle',
   'headline',
   'tagline',
@@ -19,16 +17,19 @@ const TEXT_FIELDS = [
 ] as const
 
 async function savePortfolioProfile(did: string, fields: ProfileFields) {
-  // oauth-client is loaded with import() everywhere since it's most of the app's javascript
-  const { restoreOAuthSession } = await import('../auth/oauth-client.ts')
-  const session = await restoreOAuthSession(did)
+  const client = await signedInClient(did)
 
-  // putRecord replaces the whole record so start from what's there
+  // put replaces the whole record so start from what's there
   // that way the avatar and anything else we don't edit yet doesn't get wiped
-  const pdsUrl = await getPdsUrl(did)
-  const existing = await getRecord<Record<string, unknown>>(pdsUrl, did, PROFILE_COLLECTION, 'self')
-  const record: Record<string, unknown> = { ...existing?.value, $type: PROFILE_COLLECTION }
-  for (const key of TEXT_FIELDS) {
+  let existing: Partial<ProfileRecord> = {}
+  try {
+    existing = (await client.get(profileLexicon)).value
+  } catch (error) {
+    if (!isRecordNotFound(error)) throw error
+  }
+  const record = { ...existing, fullName: fields.fullName.trim() }
+
+  for (const key of OPTIONAL_TEXT_FIELDS) {
     // leave out empty ones so they don't show (and the intro falls back to the bluesky bio)
     const value = fields[key].trim()
     if (value) record[key] = value
@@ -36,18 +37,13 @@ async function savePortfolioProfile(did: string, fields: ProfileFields) {
   }
   // half filled in links get dropped
   const links = fields.links
-    .map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
+    // the url input only takes urls, and saving checks it against the lexicon too
+    .map((link) => ({ label: link.label.trim(), url: link.url.trim() as Link['url'] }))
     .filter((link) => link.label && link.url)
   if (links.length > 0) record.links = links
   else delete record.links
 
-  // the session signs the request so it goes to their pds as them
-  const response = await session.fetchHandler('/xrpc/com.atproto.repo.putRecord', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ repo: did, collection: PROFILE_COLLECTION, rkey: 'self', record }),
-  })
-  if (!response.ok) throw new Error(`Couldn't save the profile (${response.status})`)
+  await client.put(profileLexicon, record)
 }
 
 /** Saves the signed in user's portfolio profile to their PDS. */
