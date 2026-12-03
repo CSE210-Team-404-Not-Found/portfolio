@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { XrpcResponseError } from '@atproto/lex'
 import { ProjectEditor } from './ProjectEditor.tsx'
 
 const { client, restoreSession } = vi.hoisted(() => ({
@@ -39,6 +40,9 @@ const project = {
   tiptapJson: { ref: 'json-cid' },
   tiptapHtml: { ref: 'html-cid' },
 }
+// The mocked XrpcResponseError above takes (error, status).
+const xrpcError = (status: number) =>
+  new (XrpcResponseError as unknown as new (error: string, status: number) => Error)('Forbidden', status)
 const projectUri = 'at://did:example:alice/com.at-folio.temp.project/project-key'
 
 describe('ProjectEditor', () => {
@@ -121,5 +125,144 @@ describe('ProjectEditor', () => {
     expect(screen.getByRole('alert').textContent).toContain('Choose a JPEG, PNG, WebP, or GIF thumbnail.')
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(client.delete).toHaveBeenCalledWith(expect.anything(), { rkey: 'project-key' }))
+  })
+
+  it('skips invalid records and tolerates missing or failing thumbnails', async () => {
+    client.listAll.mockImplementation(async function* () {
+      yield { valid: false, uri: 'at://bad', value: {} }
+      yield { valid: true, uri: projectUri, value: project }
+      yield { valid: true, uri: `${projectUri}-2`, value: { title: 'Plain', summary: 'No thumbnail' } }
+    })
+    client.getBlob.mockRejectedValue(new Error('missing'))
+    render(<ProjectEditor did="did:example:alice" />)
+    expect(await screen.findByText('Plain')).toBeTruthy()
+    expect(screen.getByText('Portfolio site')).toBeTruthy()
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('reports a load failure', async () => {
+    restoreSession.mockRejectedValueOnce(new Error('offline'))
+    render(<ProjectEditor did="did:example:alice" />)
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load projects.')
+  })
+
+  it('revokes thumbnails loaded after unmounting', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    client.listAll.mockImplementation(async function* () {
+      await gate
+      yield { valid: true, uri: projectUri, value: project }
+    })
+    const { unmount } = render(<ProjectEditor did="did:example:alice" />)
+    await waitFor(() => expect(client.listAll).toHaveBeenCalled())
+    unmount()
+    release()
+    await waitFor(() => expect(vi.mocked(URL.revokeObjectURL).mock.calls[0]?.[0]).toBe('blob:project'))
+  })
+
+  it('ignores load errors after unmounting', async () => {
+    let fail!: () => void
+    const gate = new Promise<void>((_, r) => { fail = () => r(new Error('offline')) })
+    client.listAll.mockImplementation(async function* () {
+      yield* await gate.then(() => [])
+    })
+    const { unmount } = render(<ProjectEditor did="did:example:alice" />)
+    await waitFor(() => expect(client.listAll).toHaveBeenCalled())
+    unmount()
+    fail()
+    await Promise.resolve()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('edits a record without blobs, cancels, and reports edit failures', async () => {
+    client.listAll.mockImplementation(async function* () {
+      yield { valid: true, uri: projectUri, value: { title: 'Plain', summary: 'No blobs' } }
+    })
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('Plain')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByDisplayValue('No blobs')).toBeTruthy()
+    expect(client.getBlob).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }))
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeTruthy()
+
+    restoreSession.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not open this project')
+  })
+
+  it('treats blobs without CIDs as empty when editing', async () => {
+    client.listAll.mockImplementation(async function* () {
+      yield { valid: true, uri: projectUri, value: { title: 'NoCid', summary: 'S', tiptapJson: {}, thumbnail: {} } }
+    })
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('NoCid')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByRole('button', { name: 'Update project' })).toBeTruthy()
+    expect(client.getBlob).not.toHaveBeenCalled()
+    expect(screen.queryByAltText('Project thumbnail preview')).toBeNull()
+  })
+
+  it('rejects oversized Tiptap documents', async () => {
+    client.listAll.mockImplementation(async function* () {})
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('No project records yet.')
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Big' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'Big doc' } })
+    fireEvent.change(screen.getByLabelText(/Tiptap HTML/), { target: { value: 'x'.repeat(500_001) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('500 KB or smaller')
+    expect(client.create).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [xrpcError(401), 'cannot write project records'],
+    [new Error('offline'), 'Could not save the project.'],
+  ])('reports save failures (%s)', async (failure, message) => {
+    client.listAll.mockImplementation(async function* () {})
+    client.create.mockRejectedValueOnce(failure)
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('No project records yet.')
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'T' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'S' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(message)
+    expect(client.uploadBlob).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [xrpcError(403), 'cannot delete project records'],
+    [new Error('offline'), 'Could not delete the project.'],
+  ])('reports delete failures (%s)', async (failure, message) => {
+    client.delete.mockRejectedValueOnce(failure)
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('Portfolio site')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(message)
+  })
+
+  it('clears the form when deleting the project being edited', async () => {
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('Portfolio site')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await screen.findByRole('button', { name: 'Update project' })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect((await screen.findByRole('status')).textContent).toContain('Project deleted.')
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('')
+  })
+
+  it('rejects oversized thumbnails and ignores an empty selection', async () => {
+    render(<ProjectEditor did="did:example:alice" />)
+    await screen.findByText('Portfolio site')
+    const input = screen.getByLabelText(/Thumbnail/)
+    fireEvent.change(input, { target: { files: [] } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'big.png', { type: 'image/png' })] },
+    })
+    expect(screen.getByRole('alert').textContent).toContain('Thumbnails must be 1 MB or smaller.')
   })
 })

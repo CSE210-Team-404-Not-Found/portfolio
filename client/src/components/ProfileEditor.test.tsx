@@ -94,4 +94,78 @@ describe('ProfileEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Could not save your profile.')
   })
+
+  it('shows a stored avatar and keeps it when saving without a new picture', async () => {
+    client.get.mockResolvedValueOnce({ value: { fullName: 'Alice Example', avatar: { ref: 'stored-avatar' } } })
+    render(<ProfileEditor did="did:example:alice" />)
+    const preview = await screen.findByAltText('Profile picture preview') as HTMLImageElement
+    expect(preview.getAttribute('src')).toBe('blob:profile')
+    expect(client.getBlob).toHaveBeenCalledWith('did:example:alice', 'stored-avatar')
+    expect((screen.getByLabelText('Job title') as HTMLInputElement).value).toBe('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+    await waitFor(() => expect(client.put).toHaveBeenCalled())
+    expect(client.uploadBlob).not.toHaveBeenCalled()
+    expect(client.put.mock.calls[0][1]).toEqual({ fullName: 'Alice Example', avatar: { ref: 'stored-avatar' } })
+  })
+
+  it('skips fetching an avatar that has no CID', async () => {
+    client.get.mockResolvedValueOnce({ value: { fullName: 'Alice Example', avatar: {} } })
+    render(<ProfileEditor did="did:example:alice" />)
+    await screen.findByDisplayValue('Alice Example')
+    expect(client.getBlob).not.toHaveBeenCalled()
+  })
+
+  it('reports a load failure and retries', async () => {
+    client.get.mockRejectedValueOnce(new Error('offline'))
+    render(<ProfileEditor did="did:example:alice" />)
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load your profile.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByDisplayValue('Alice Example')).toBeTruthy()
+    expect(client.get).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores results that arrive after unmounting', async () => {
+    let resolve!: (value: unknown) => void
+    client.get.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    const { unmount } = render(<ProfileEditor did="did:example:alice" />)
+    await waitFor(() => expect(client.get).toHaveBeenCalled())
+    unmount()
+    resolve({ value: { fullName: 'Late', avatar: { ref: 'late-avatar' } } })
+    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:profile'))
+  })
+
+  it('ignores load errors that arrive after unmounting', async () => {
+    let reject!: (reason: unknown) => void
+    client.get.mockReturnValueOnce(new Promise((_, r) => { reject = r }))
+    const { unmount } = render(<ProfileEditor did="did:example:alice" />)
+    await waitFor(() => expect(client.get).toHaveBeenCalled())
+    unmount()
+    reject(new Error('offline'))
+    await Promise.resolve()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('rejects an oversized avatar and ignores an empty selection', async () => {
+    render(<ProfileEditor did="did:example:alice" />)
+    await screen.findByDisplayValue('Alice Example')
+    const input = screen.getByLabelText('Profile picture')
+    fireEvent.change(input, { target: { files: [] } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'big.png', { type: 'image/png' })] },
+    })
+    expect(screen.getByRole('alert').textContent).toContain('1 MB or smaller')
+  })
+
+  it('asks the user to sign in again when the session lacks write access', async () => {
+    client.put.mockRejectedValueOnce(new XrpcResponseError(
+      'com.atproto.repo.putRecord' as never,
+      { status: 403 } as Response,
+    ))
+    render(<ProfileEditor did="did:example:alice" />)
+    await screen.findByDisplayValue('Alice Example')
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Sign out and sign in again')
+  })
 })
