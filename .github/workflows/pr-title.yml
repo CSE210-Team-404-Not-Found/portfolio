@@ -3,12 +3,14 @@
 # reads it for the version and the changelog. See ADR-0005 and docs/releases.md.
 #
 # This runs on GitHub Actions, not CircleCI, because it has to rerun when the
-# title is edited, which only GitHub sees.
+# title is edited, which only GitHub sees. It runs on pull_request, not
+# pull_request_target: GitHub blocks the latter on public repositories by
+# default (since 2026-12-02), and reading the title needs no more.
 
 name: PR title
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
