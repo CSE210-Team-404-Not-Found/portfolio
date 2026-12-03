@@ -1,7 +1,7 @@
 import { Client, getBlobCidString, isTidString, type DidString } from '@atproto/lex'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { generateHTML, type JSONContent } from '@tiptap/core'
-import projectLexicon, { type Main as ProjectRecord } from '../../lexicons/com/at-folio/project.ts'
+import projectLexicon, { type Collaborator, type Main as ProjectRecord } from '../../lexicons/com/at-folio/project.ts'
 import { getBlobUrl } from '../../profile/blob-url.ts'
 import { isNotAllowed, isRecordNotFound, signedInClient } from '../../profile/pds-client.ts'
 import { getPdsUrl } from '../../profile/resolve-pds.ts'
@@ -25,6 +25,9 @@ export type ProjectContent = {
   summary: string
   document: JSONContent
   thumbnailUrl?: string
+  // shared by every collaborator's copy, missing on projects saved before collaboration
+  projectId?: string
+  collaborators: Collaborator[]
 }
 
 /** What the editor hands back to save. */
@@ -69,6 +72,8 @@ export function useProject(did: string | undefined, rkey: string) {
         summary: record.summary,
         document,
         thumbnailUrl: record.thumbnail && getBlobUrl(pdsUrl, did!, record.thumbnail),
+        projectId: record.projectId,
+        collaborators: record.collaborators ?? [],
       }
     },
     // the did comes from their bluesky profile so wait until that has loaded

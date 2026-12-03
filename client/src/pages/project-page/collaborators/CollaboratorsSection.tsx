@@ -1,0 +1,71 @@
+import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
+import { useSaveCollaborators } from '../../../collaboration/useCollaborators.ts'
+import { editErrorMessage } from '../useProject.ts'
+import { AddCollaborator } from './AddCollaborator.tsx'
+import { CollaboratorRow } from './CollaboratorRow.tsx'
+
+type CollaboratorsSectionProps = {
+  // the signed in user, whose copy of the project this is
+  myDid: string
+  rkey: string
+  projectId?: string
+  collaborators: Collaborator[]
+}
+
+// shown under your own project: who you collaborate with, and whether they've joined yet
+export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: CollaboratorsSectionProps) {
+  const save = useSaveCollaborators(myDid, rkey)
+
+  function add(did: string) {
+    const invite = {
+      did: did as Collaborator['did'],
+      invitedAt: new Date().toISOString() as Collaborator['invitedAt'],
+    }
+    save.mutate([...collaborators, invite])
+  }
+
+  function remove(did: string) {
+    save.mutate(collaborators.filter((collaborator) => collaborator.did !== did))
+  }
+
+  return (
+    <section
+      aria-labelledby="collaborators-heading"
+      className="mt-12 border-t border-neutral-200 pt-8 dark:border-neutral-800"
+    >
+      <h2 id="collaborators-heading" className="text-xl font-semibold">
+        Collaborators
+      </h2>
+
+      {collaborators.length === 0 ? (
+        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">No collaborators yet.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
+          {collaborators.map((collaborator) => (
+            <CollaboratorRow
+              key={collaborator.did}
+              collaborator={collaborator}
+              myDid={myDid}
+              projectId={projectId}
+              saving={save.isPending}
+              onRemove={() => remove(collaborator.did)}
+            />
+          ))}
+        </ul>
+      )}
+
+      <AddCollaborator
+        // you can't add yourself or someone already on the list
+        hiddenDids={[myDid, ...collaborators.map((collaborator) => collaborator.did)]}
+        saving={save.isPending}
+        onAdd={add}
+      />
+
+      {save.error && (
+        <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+          {editErrorMessage(save.error, "Couldn't update your collaborators. Check your connection and try again.")}
+        </p>
+      )}
+    </section>
+  )
+}
