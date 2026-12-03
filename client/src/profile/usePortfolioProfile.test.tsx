@@ -6,6 +6,7 @@ import { usePortfolioProfile } from './usePortfolioProfile.ts'
 
 const DID = 'did:plc:abc123'
 const PDS = 'https://pds.example.com'
+const AVATAR_CID = 'bafkreiehxpuhtr5f6v4eu4byjo2j7kkrhjvd7psmfu4imnpdzb3bdqb7vy'
 
 // no retries here so the error test doesn't sit and wait
 function makeWrapper() {
@@ -24,10 +25,10 @@ function mockServers(recordStatus: number, recordBody: unknown) {
       const service = [
         { id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: PDS },
       ]
-      return new Response(JSON.stringify({ id: DID, service }), { status: 200 })
+      return Response.json({ id: DID, service }, { status: 200 })
     }
     if (url.includes('com.atproto.repo.getRecord')) {
-      return new Response(JSON.stringify(recordBody), { status: recordStatus })
+      return Response.json(recordBody, { status: recordStatus })
     }
     return new Response('{}', { status: 404 })
   })
@@ -40,13 +41,14 @@ afterEach(() => {
 describe('usePortfolioProfile', () => {
   it('loads their portfolio profile with an avatar url', async () => {
     mockServers(200, {
-      uri: `at://${DID}/com.at-folio.temp.profile/self`,
-      cid: 'cid1',
+      uri: `at://${DID}/com.at-folio.profile/self`,
+      cid: 'bafyreid3amaa7flxa6rj5a4k3hz4a5zpm6a5zo7taazvw7uxyixdxjeb7m',
       value: {
+        $type: 'com.at-folio.profile',
         fullName: 'Alice Smith',
         jobTitle: 'Student developer',
         description: 'I make things',
-        avatar: { $type: 'blob', ref: { $link: 'bafkreiavatar' }, mimeType: 'image/png', size: 10 },
+        avatar: { $type: 'blob', ref: { $link: AVATAR_CID }, mimeType: 'image/png', size: 10 },
       },
     })
 
@@ -57,7 +59,7 @@ describe('usePortfolioProfile', () => {
     expect(profile.fullName).toBe('Alice Smith')
     expect(profile.jobTitle).toBe('Student developer')
     expect(profile.description).toBe('I make things')
-    expect(profile.avatarUrl).toContain('cid=bafkreiavatar')
+    expect(profile.avatarUrl).toContain(`cid=${AVATAR_CID}`)
   })
 
   it("gives back null when they haven't made a portfolio profile", async () => {

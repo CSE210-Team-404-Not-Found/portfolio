@@ -1,34 +1,15 @@
+import { Client, type DidString } from '@atproto/lex'
 import { useQuery } from '@tanstack/react-query'
-import { getBlobUrl, type BlobRef } from './blob-url.ts'
-import { getRecord, listRecords, type PublicRecord } from './read-records.ts'
+import projectLexicon from '../lexicons/com/at-folio/project.ts'
+import { getBlobUrl } from './blob-url.ts'
 import { getPdsUrl } from './resolve-pds.ts'
 
-const PROJECT_COLLECTION = 'com.at-folio.temp.project'
-
-// the fields we use from Max's project lexicon
-type ProjectRecord = {
-  title: string
-  summary?: string
-  thumbnail?: BlobRef
-}
-
-// what the project cards and the project page show
+// what the project cards show
 export type Project = {
   rkey: string
   title: string
   summary: string
   thumbnailUrl?: string
-}
-
-// turns a record from their pds into what the cards and project page use
-function toProject(pdsUrl: string, did: string, record: PublicRecord<ProjectRecord>): Project {
-  return {
-    // the uri ends in the rkey (at://did/collection/rkey)
-    rkey: record.uri.split('/').pop()!,
-    title: record.value.title,
-    summary: record.value.summary ?? '',
-    thumbnailUrl: record.value.thumbnail && getBlobUrl(pdsUrl, did, record.value.thumbnail),
-  }
 }
 
 /** Loads someone's public projects straight from their PDS. */
@@ -37,24 +18,25 @@ export function useProjects(did: string | undefined) {
     queryKey: ['projects', did],
     queryFn: async (): Promise<Project[]> => {
       const pdsUrl = await getPdsUrl(did!)
-      const records = await listRecords<ProjectRecord>(pdsUrl, did!, PROJECT_COLLECTION)
-      return records.map((record) => toProject(pdsUrl, did!, record))
+      const projects: Project[] = []
+      // goes through every page of their records
+      // tanstack query already retries failed requests so lex doesn't need to as well
+      const records = new Client(pdsUrl).listAll(projectLexicon, { repo: did as DidString, maxRetries: 0 })
+      for await (const record of records) {
+        // skips records that don't match the lexicon
+        if (!record.valid) continue
+        const { title, summary, thumbnail } = record.value
+        projects.push({
+          // the uri ends in the rkey (at://did/collection/rkey)
+          rkey: record.uri.split('/').pop()!,
+          title,
+          summary,
+          thumbnailUrl: thumbnail && getBlobUrl(pdsUrl, did!, thumbnail),
+        })
+      }
+      return projects
     },
     // the did comes from their bluesky profile so wait until that has loaded
-    enabled: !!did,
-    staleTime: 5 * 60 * 1000,
-  })
-}
-
-/** Loads one project by its rkey. Gives back null if it doesn't exist. */
-export function useProject(did: string | undefined, rkey: string) {
-  return useQuery({
-    queryKey: ['project', did, rkey],
-    queryFn: async (): Promise<Project | null> => {
-      const pdsUrl = await getPdsUrl(did!)
-      const record = await getRecord<ProjectRecord>(pdsUrl, did!, PROJECT_COLLECTION, rkey)
-      return record && toProject(pdsUrl, did!, record)
-    },
     enabled: !!did,
     staleTime: 5 * 60 * 1000,
   })
