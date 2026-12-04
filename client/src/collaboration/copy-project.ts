@@ -1,5 +1,5 @@
 import { Client, getBlobCidString, type BlobRef, type DidString } from '@atproto/lex'
-import projectLexicon, { type Collaborator } from '../lexicons/com/at-folio/project.ts'
+import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
 import { hydrateDocument, uploadDocument } from '../pages/project-page/editor/media.ts'
 import { signedInClient } from '../profile/pds-client.ts'
 import { getPdsUrl } from '../profile/resolve-pds.ts'
@@ -11,24 +11,42 @@ type CopyProjectOptions = {
   // whose copy to copy from
   fromDid: string
   fromRkey: string
-  // the signed in user, who gets the new copy
+  // the signed in user, who gets the copy
   myDid: string
-  // the collaborator list to save on the new copy
+  // the collaborator list to save on the copy
   collaborators: Collaborator[]
   onProgress: (progress: CopyProgress) => void
+  // replace your existing copy with this rkey, instead of making a new one
+  intoRkey?: string
+  // the edit counts to save, if not the same as theirs
+  edits?: EditCount[]
 }
 
 /**
- * Copies someone's project into the signed in user's PDS as their own copy, and gives back its rkey.
- * The copy keeps the same projectId and edit counts, so the two copies start out level.
+ * Copies someone's project into the signed in user's PDS, and gives back the copy's rkey.
+ * Used to accept an invite (a new copy) and to take a collaborator's changes (replacing your copy).
+ * The copy keeps their projectId, and their edit counts unless `edits` says otherwise.
  *
  * A record can only use files stored in its own PDS, so every file is downloaded from their PDS
- * and uploaded to yours. Files are named by their content, so they keep the same IDs.
+ * and uploaded to yours. Files are named by their content, so they keep the same IDs, and
+ * files your copy already has aren't uploaded again.
  */
-export async function copyProject({ fromDid, fromRkey, myDid, collaborators, onProgress }: CopyProjectOptions) {
+export async function copyProject({
+  fromDid,
+  fromRkey,
+  myDid,
+  collaborators,
+  onProgress,
+  intoRkey,
+  edits,
+}: CopyProjectOptions) {
   const from = new Client(await getPdsUrl(fromDid))
   const original = (await from.get(projectLexicon, { repo: fromDid as DidString, rkey: fromRkey })).value
   const me = await signedInClient(myDid)
+
+  // the files your copy already has, so they can be reused instead of uploaded
+  const mine = intoRkey ? (await me.get(projectLexicon, { rkey: intoRkey })).value : undefined
+  const filesIHave = [...(mine?.thumbnail ? [mine.thumbnail] : []), ...(mine?.media ?? [])]
 
   // the thumbnail and media, plus the description which is uploaded as two files
   const total = (original.thumbnail ? 1 : 0) + (original.media?.length ?? 0) + (original.tiptapJson ? 2 : 0)
@@ -46,9 +64,11 @@ export async function copyProject({ fromDid, fromRkey, myDid, collaborators, onP
     return (await me.uploadBlob(blob)).body.blob
   }
   async function copyFile(ref: BlobRef) {
-    const uploaded = await upload(new Blob([await download(ref)], { type: ref.mimeType }))
+    const cid = getBlobCidString(ref)
+    const alreadyHave = filesIHave.find((file) => getBlobCidString(file) === cid)
+    const copied = alreadyHave ?? (await upload(new Blob([await download(ref)], { type: ref.mimeType })))
     countFiles(1)
-    return uploaded
+    return copied
   }
 
   const thumbnail = original.thumbnail && (await copyFile(original.thumbnail))
@@ -70,7 +90,12 @@ export async function copyProject({ fromDid, fromRkey, myDid, collaborators, onP
     ...(thumbnail && { thumbnail }),
     ...(media.length > 0 && { media }),
     ...description,
+    ...(edits && { edits }),
     collaborators,
+  }
+  if (intoRkey) {
+    await me.put(projectLexicon, copy, { rkey: intoRkey })
+    return intoRkey
   }
   const { uri } = await me.create(projectLexicon, copy)
   // the uri ends in the rkey (at://did/collection/rkey)

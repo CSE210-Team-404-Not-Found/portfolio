@@ -23,3 +23,17 @@ export function compareEditCounts(mine: EditCount[], theirs: EditCount[]): EditC
   if (!theyHaveMore) return 'up-to-date'
   return iHaveMore ? 'diverged' : 'behind'
 }
+
+/**
+ * The highest count for each person across two copies. Saving this after you and someone
+ * else both made changes marks the result as newer than both, so everyone picks it up as an update.
+ */
+export function mergeEditCounts(a: EditCount[], b: EditCount[]): EditCount[] {
+  const merged = [...a]
+  for (const edit of b) {
+    const index = merged.findIndex((other) => other.did === edit.did)
+    if (index === -1) merged.push(edit)
+    else if (edit.count > merged[index].count) merged[index] = edit
+  }
+  return merged
+}

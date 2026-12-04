@@ -290,6 +290,10 @@ describe('Collaborators', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Collaborators made changes' })
     expect(await within(dialog).findByText('@carol.test')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: "Review @carol.test's changes" })).toHaveAttribute(
+      'href',
+      `/profile/alice.test/project/${RKEY}/review/${encodeURIComponent(CAROL)}`,
+    )
     expect(within(dialog).queryByText('You both made changes')).toBeNull()
     // bob hasn't joined, so he's never offered
     expect(within(dialog).queryByText(/bob/)).toBeNull()
