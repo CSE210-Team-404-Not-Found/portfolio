@@ -1,18 +1,17 @@
 import { Client, getBlobCidString, isTidString, type DidString } from '@atproto/lex'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { generateHTML, type JSONContent } from '@tiptap/core'
+import type { JSONContent } from '@tiptap/core'
 import projectLexicon, { type Collaborator, type Main as ProjectRecord } from '../../lexicons/com/at-folio/project.ts'
 import { getBlobUrl } from '../../profile/blob-url.ts'
 import { isNotAllowed, isRecordNotFound, signedInClient } from '../../profile/pds-client.ts'
 import { getPdsUrl } from '../../profile/resolve-pds.ts'
 import { incrementEditCount } from '../../collaboration/edit-counts.ts'
-import { projectExtensions } from './editor/extensions.ts'
 import {
   EditorError,
   hasModel,
   hydrateDocument,
-  MAX_DOCUMENT_SIZE,
   prepareDocument,
+  uploadDocument,
   validateMedia,
   walkDocument,
 } from './editor/media.ts'
@@ -82,10 +81,6 @@ export function useProject(did: string | undefined, rkey: string) {
   })
 }
 
-function byteLength(text: string) {
-  return new TextEncoder().encode(text).byteLength
-}
-
 /** Creates the project, or replaces it when there's an rkey. Gives back its rkey. */
 async function saveProject(did: string, rkey: string | undefined, draft: ProjectDraft) {
   const title = draft.title.trim()
@@ -112,11 +107,8 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
   // saved media points at their pds so it shows up on the page
   const pdsUrl = await getPdsUrl(did)
   const prepared = await prepareDocument(draft.document, uploadBlob, did, pdsUrl, savedMedia ?? [])
-  const jsonText = JSON.stringify(prepared.document)
-  const htmlText = generateHTML(prepared.document, projectExtensions())
-  if (byteLength(jsonText) > MAX_DOCUMENT_SIZE || byteLength(htmlText) > MAX_DOCUMENT_SIZE) {
-    throw new EditorError('Description is too large to save (500 KB limit).')
-  }
+  // uploaded before the thumbnail so a description that's too large fails first
+  const description = await uploadDocument(prepared.document, uploadBlob)
 
   const thumbnail = draft.thumbnailFile ? await uploadBlob(draft.thumbnailFile) : savedThumbnail
   const record = {
@@ -127,8 +119,7 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
     title,
     summary,
     descriptionFormat: 'tiptap-media-v1',
-    tiptapJson: await uploadBlob(new Blob([jsonText], { type: 'application/json' })),
-    tiptapHtml: await uploadBlob(new Blob([htmlText], { type: 'text/html' })),
+    ...description,
     // left out when there are none instead of saved empty
     ...(thumbnail && { thumbnail }),
     ...(prepared.media.length > 0 && { media: prepared.media }),

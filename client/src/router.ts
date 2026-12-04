@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-router'
 import { RootLayout } from './components/RootLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
+import { InvitePage } from './pages/invite-page/InvitePage.tsx'
 import { LoginPage } from './pages/login-page/LoginPage.tsx'
 import { ProfilePage } from './pages/profile-page/ProfilePage.tsx'
 import { NewProjectPage } from './pages/project-page/NewProjectPage.tsx'
@@ -44,12 +45,20 @@ const newProjectRoute = createRoute({
   component: NewProjectPage,
 })
 
+// $did and $rkey point at the inviter's copy of the project
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invite/$did/$rkey',
+  component: InvitePage,
+})
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
   profileRoute,
   projectRoute,
   newProjectRoute,
+  inviteRoute,
 ])
 
 /** Tests pass a memory history; the app uses the browser's history. */

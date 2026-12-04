@@ -86,7 +86,7 @@ export function ProjectPage() {
   )
 }
 
-function ProjectView({
+export function ProjectView({
   project,
   onEdit,
 }: {
