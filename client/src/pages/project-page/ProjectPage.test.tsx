@@ -95,7 +95,8 @@ async function collaboratorsSection() {
 
 // fakes bluesky's getProfile plus plc.directory and their pds
 // getRecord gets whatever status and body the test passes in
-function mockServers(recordStatus: number, recordBody: unknown) {
+// carolsRecord is carol's copy of the project, which tests change to give her other edits
+function mockServers(recordStatus: number, recordBody: unknown, carolsRecord: unknown = carolsCopy) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input)
     if (url.includes('app.bsky.actor.getProfile')) {
@@ -124,7 +125,7 @@ function mockServers(recordStatus: number, recordBody: unknown) {
       return Response.json(savedDocument, { status: 200 })
     }
     if (url.includes('com.atproto.repo.listRecords')) {
-      const records = url.includes(`repo=${encodeURIComponent(CAROL)}`) ? [carolsCopy] : []
+      const records = url.includes(`repo=${encodeURIComponent(CAROL)}`) ? [carolsRecord] : []
       return Response.json({ records }, { status: 200 })
     }
     return new Response('{}', { status: 404 })
@@ -274,6 +275,37 @@ describe('Collaborators', () => {
     expect(await within(bob).findByText('Pending for over a week')).toBeInTheDocument()
     const carol = section.getByText('@carol.test').closest('li')!
     expect(await within(carol).findByText('Joined')).toBeInTheDocument()
+    // carol has no edits alice is missing
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it("tells you which joined collaborators have changes you don't, and closes", async () => {
+    // carol has alice's edits plus one of her own
+    const carolAhead = {
+      ...carolsCopy,
+      value: { ...carolsCopy.value, edits: [...savedProject.value.edits, { did: CAROL, count: 1 }] },
+    }
+    mockServers(200, projectWithCollaborators, carolAhead)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Collaborators made changes' })
+    expect(await within(dialog).findByText('@carol.test')).toBeInTheDocument()
+    expect(within(dialog).queryByText('You both made changes')).toBeNull()
+    // bob hasn't joined, so he's never offered
+    expect(within(dialog).queryByText(/bob/)).toBeNull()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('points out when you both made changes', async () => {
+    // carol edited, but doesn't have bob's edits that alice's copy has
+    const carolDiverged = { ...carolsCopy, value: { ...carolsCopy.value, edits: [{ did: CAROL, count: 1 }] } }
+    mockServers(200, projectWithCollaborators, carolDiverged)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Collaborators made changes' })
+    expect(await within(dialog).findByText('You both made changes')).toBeInTheDocument()
   })
 
   it('credits only people who list the owner back, for anyone viewing', async () => {
