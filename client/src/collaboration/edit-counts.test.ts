@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareEditCounts, incrementEditCount } from './edit-counts.ts'
+import { compareEditCounts, incrementEditCount, mergeEditCounts } from './edit-counts.ts'
 
 describe('incrementEditCount', () => {
   it('starts a count for someone who has not edited yet', () => {
@@ -41,5 +41,23 @@ describe('compareEditCounts', () => {
 
   it('is diverged when you each have edits the other is missing', () => {
     expect(compareEditCounts([alice3], [alice2, bob1])).toBe('diverged')
+  })
+})
+
+describe('mergeEditCounts', () => {
+  it('keeps the highest count for each person, and anyone only one side has', () => {
+    const mine = [
+      { did: 'did:plc:alice' as const, count: 3 },
+      { did: 'did:plc:bob' as const, count: 1 },
+    ]
+    const theirs = [
+      { did: 'did:plc:alice' as const, count: 2 },
+      { did: 'did:plc:carol' as const, count: 1 },
+    ]
+    const merged = mergeEditCounts(mine, theirs)
+    expect(merged).toEqual([...mine, { did: 'did:plc:carol', count: 1 }])
+    // both old copies are behind the result, so whoever still has one is offered the result
+    expect(compareEditCounts(mine, merged)).toBe('behind')
+    expect(compareEditCounts(theirs, merged)).toBe('behind')
   })
 })

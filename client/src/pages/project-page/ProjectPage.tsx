@@ -71,7 +71,7 @@ export function ProjectPage() {
               projectId={project.data.projectId}
               collaborators={project.data.collaborators}
             />
-            <CollaboratorUpdates myDid={did!} project={project.data} />
+            <CollaboratorUpdates myDid={did!} handle={handle} rkey={pid} project={project.data} />
           </>
         )}
       </>
