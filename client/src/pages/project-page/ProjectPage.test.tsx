@@ -270,6 +270,24 @@ describe('Collaborators', () => {
     expect(await within(carol).findByText('Joined')).toBeInTheDocument()
   })
 
+  it('copies an invite link for people who have not joined yet', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    mockServers(200, projectWithCollaborators)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    const bob = (await screen.findByText('@bob.test')).closest('li')!
+    fireEvent.click(await within(bob).findByRole('button', { name: 'Copy invite link' }))
+
+    // the router encodes the colons in the did
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/invite/${encodeURIComponent(DID)}/${RKEY}`)
+    expect(await within(bob).findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    // carol has joined, so she doesn't need a link
+    const carol = screen.getByText('@carol.test').closest('li')!
+    await within(carol).findByText('Joined')
+    expect(within(carol).queryByRole('button', { name: 'Copy invite link' })).toBeNull()
+  })
+
   it('adds someone found by searching, without counting it as an edit', async () => {
     mockServers(200, projectWithCollaborators)
     renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
