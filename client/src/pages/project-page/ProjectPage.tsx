@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
+import { CollaboratorUpdates } from './collaborators/CollaboratorUpdates.tsx'
 import { ProjectCredit } from './ProjectCredit.tsx'
 import { ProjectEditor } from './ProjectEditor.tsx'
 import { COVER_CLASS, ProjectDescription, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
@@ -63,12 +64,15 @@ export function ProjectPage() {
         />
         {/* your collaborator list is only shown to you */}
         {isOwner && (
-          <CollaboratorsSection
-            myDid={did!}
-            rkey={pid}
-            projectId={project.data.projectId}
-            collaborators={project.data.collaborators}
-          />
+          <>
+            <CollaboratorsSection
+              myDid={did!}
+              rkey={pid}
+              projectId={project.data.projectId}
+              collaborators={project.data.collaborators}
+            />
+            <CollaboratorUpdates myDid={did!} project={project.data} />
+          </>
         )}
       </>
     )

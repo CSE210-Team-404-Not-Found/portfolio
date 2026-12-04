@@ -56,6 +56,7 @@ describe('ProjectEditor', () => {
         summary: 'A personal site',
         thumbnailUrl: 'https://pds.example/thumb',
         collaborators: [],
+        edits: [],
         document: {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'My contribution', marks: [{ type: 'bold' }] }] }],
