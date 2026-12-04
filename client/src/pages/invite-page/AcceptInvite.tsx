@@ -45,7 +45,7 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle }: Acc
 
   return (
     <>
-      <ProjectView project={project} />
+      <ProjectView ownerDid={inviterDid} project={project} />
 
       <section
         aria-labelledby="accept-heading"

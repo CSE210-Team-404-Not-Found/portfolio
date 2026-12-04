@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
+import { ProjectCredit } from './ProjectCredit.tsx'
 import { ProjectEditor } from './ProjectEditor.tsx'
 import { COVER_CLASS, ProjectDescription, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
 import {
@@ -56,6 +57,7 @@ export function ProjectPage() {
     return (
       <>
         <ProjectView
+          ownerDid={did!}
           project={project.data}
           onEdit={isOwner ? () => setEditing(true) : undefined}
         />
@@ -87,9 +89,12 @@ export function ProjectPage() {
 }
 
 export function ProjectView({
+  ownerDid,
   project,
   onEdit,
 }: {
+  // whose copy of the project this is
+  ownerDid: string
   project: ProjectContent
   // only there on your own projects
   onEdit?: () => void
@@ -97,7 +102,12 @@ export function ProjectView({
   return (
     <ProjectLayout
       cover={project.thumbnailUrl && <img src={project.thumbnailUrl} alt="" className={COVER_CLASS} />}
-      title={<h1 className={TITLE_CLASS}>{project.title}</h1>}
+      title={
+        <>
+          <h1 className={TITLE_CLASS}>{project.title}</h1>
+          <ProjectCredit ownerDid={ownerDid} project={project} />
+        </>
+      }
       summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}
       action={
         onEdit && (
