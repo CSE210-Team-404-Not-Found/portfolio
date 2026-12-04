@@ -35,6 +35,22 @@ describe('project media storage', () => {
     expect(savedAgain.media).toEqual([ref])
   })
 
+  it('reopens saved media from a pds on plain http, like the local network', async () => {
+    const uploadBlob = vi.fn().mockResolvedValue(ref)
+    const localPds = 'http://localhost:2583'
+    const saved = await prepareDocument(document(), uploadBlob, DID, localPds, [])
+
+    const hydrated = hydrateDocument(saved.document, DID, localPds, saved.media)
+    expect(hydrated.content![0].attrs?.src).toContain(`${localPds}/`)
+    // saving it again keeps the saved file
+    const savedAgain = await prepareDocument(hydrated, uploadBlob, DID, localPds, saved.media)
+    expect(savedAgain.media).toEqual([ref])
+  })
+
+  it('still rejects new media that is an http url rather than a file', () => {
+    expect(() => validateMedia(document('http://example.com/cat.png'))).toThrow('Unsupported media format')
+  })
+
   it('accepts an audio recording the pds reports as video/webm', async () => {
     const recordingRef: BlobRef = {
       $type: 'blob',

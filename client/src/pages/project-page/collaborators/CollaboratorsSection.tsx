@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router'
 import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
 import { useSaveCollaborators } from '../../../collaboration/useCollaborators.ts'
 import { editErrorMessage } from '../useProject.ts'
@@ -15,6 +16,10 @@ type CollaboratorsSectionProps = {
 // shown under your own project: who you collaborate with, and whether they've joined yet
 export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: CollaboratorsSectionProps) {
   const save = useSaveCollaborators(myDid, rkey)
+  const router = useRouter()
+  // the same link works for everyone you invite, since it points at your copy
+  const invitePath = router.buildLocation({ to: '/invite/$did/$rkey', params: { did: myDid, rkey } }).href
+  const inviteUrl = new URL(invitePath, window.location.origin).href
 
   function add(did: string) {
     const invite = {
@@ -47,6 +52,7 @@ export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: 
               collaborator={collaborator}
               myDid={myDid}
               projectId={projectId}
+              inviteUrl={inviteUrl}
               saving={save.isPending}
               onRemove={() => remove(collaborator.did)}
             />
