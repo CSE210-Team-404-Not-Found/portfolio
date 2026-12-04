@@ -88,6 +88,11 @@ const carolsCopy = {
   },
 }
 
+// the owner's collaborator list, since joined people are also credited under the title
+async function collaboratorsSection() {
+  return within(await screen.findByRole('region', { name: 'Collaborators' }))
+}
+
 // fakes bluesky's getProfile plus plc.directory and their pds
 // getRecord gets whatever status and body the test passes in
 function mockServers(recordStatus: number, recordBody: unknown) {
@@ -264,10 +269,20 @@ describe('Collaborators', () => {
     mockServers(200, projectWithCollaborators)
     renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
 
-    const bob = (await screen.findByText('@bob.test')).closest('li')!
+    const section = await collaboratorsSection()
+    const bob = (await section.findByText('@bob.test')).closest('li')!
     expect(await within(bob).findByText('Pending for over a week')).toBeInTheDocument()
-    const carol = screen.getByText('@carol.test').closest('li')!
+    const carol = section.getByText('@carol.test').closest('li')!
     expect(await within(carol).findByText('Joined')).toBeInTheDocument()
+  })
+
+  it('credits only people who list the owner back, for anyone viewing', async () => {
+    mockServers(200, projectWithCollaborators)
+    renderAt(`/profile/alice.test/project/${RKEY}`)
+
+    expect(await screen.findByRole('link', { name: '@carol.test' })).toHaveAttribute('href', '/profile/carol.test')
+    // bob is on alice's list but hasn't listed her back
+    expect(screen.queryByText(/bob/)).toBeNull()
   })
 
   it('copies an invite link for people who have not joined yet', async () => {
@@ -276,14 +291,15 @@ describe('Collaborators', () => {
     mockServers(200, projectWithCollaborators)
     renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
 
-    const bob = (await screen.findByText('@bob.test')).closest('li')!
+    const section = await collaboratorsSection()
+    const bob = (await section.findByText('@bob.test')).closest('li')!
     fireEvent.click(await within(bob).findByRole('button', { name: 'Copy invite link' }))
 
     // the router encodes the colons in the did
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/invite/${encodeURIComponent(DID)}/${RKEY}`)
     expect(await within(bob).findByRole('button', { name: 'Copied' })).toBeInTheDocument()
     // carol has joined, so she doesn't need a link
-    const carol = screen.getByText('@carol.test').closest('li')!
+    const carol = section.getByText('@carol.test').closest('li')!
     await within(carol).findByText('Joined')
     expect(within(carol).queryByRole('button', { name: 'Copy invite link' })).toBeNull()
   })
