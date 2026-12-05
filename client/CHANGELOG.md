@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.3.0...client-v0.4.0) (2026-12-05)
+
+
+### Features
+
+* **client:** rename OpenShowcase to ATFolio ([#54](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/54)) ([fc0cc18](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/fc0cc18ba9e03243f172d37e80699f0949a7ca5e))
+* **collaboration:** collaborate on projects across collaborators' PDSs ([#58](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/58)) ([500e84a](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/500e84a86eccf905e06d3a22f0ed2bab2d1f6ae5))
+* **header:** add an account menu with sign out and a link to your profile ([#56](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/56)) ([ceebce7](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/ceebce75e18916f2873ad048cf0c7f4cda10d18d))
+* **profile:** add the profile page at /profile/:handle ([#51](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/51)) ([7f7e041](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/7f7e04192ada07b446cfe3ffd14534ff43350eaf))
+* **profile:** edit your profile and say more about you ([#53](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/53)) ([63f1f94](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/63f1f942053d8e82db0706c148feae193182eb44))
+* **profile:** read profiles and projects from the account's server ([#52](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/52)) ([a1f19d7](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/a1f19d77e9275997534384edd9ec503270d82f76))
+* **project:** add project pages with a rich-text editor and lexicon-backed records ([#57](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/57)) ([d51d781](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/d51d781359584b6998378a52180f178bf3aa48b3))
+
 ## [0.3.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.2.0...client-v0.3.0) (2026-12-05)
 
 
