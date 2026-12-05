@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.2.0...client-v0.3.0) (2026-12-05)
+
+
+### Features
+
+* **auth:** add the sign-in page and signed-in header ([#29](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/29)) ([7200258](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/72002584861b6550b78681cc033ad89cb9a056f1))
+
 ## [0.2.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.1.0...client-v0.2.0) (2026-11-17)
 
 
