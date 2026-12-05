@@ -35,6 +35,14 @@ jobs:
     steps:
       - checkout
       - run: .circleci/scripts/halt-unless-main-or-pull-request.sh
+      # The checkout is a blobless partial clone. The scanner's blame reads old
+      # file versions through jgit, which cannot fetch missing blobs on demand,
+      # so fetch them all first.
+      - run:
+          name: Fetch the blobs the checkout left out
+          command: |
+            git config --unset remote.origin.partialclonefilter || true
+            git fetch --refetch --quiet origin
       - run:
           working_directory: client
           command: npm ci
