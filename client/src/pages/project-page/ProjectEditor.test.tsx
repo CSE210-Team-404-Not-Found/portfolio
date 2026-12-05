@@ -157,6 +157,8 @@ describe('ProjectEditor', () => {
       initial: {
         title: 'Portfolio site',
         summary: 'A personal site',
+        collaborators: [],
+        edits: [],
         document: {
           type: 'doc',
           content: [{ type: 'image', attrs: { src: 'https://pds.example/img', alt: 'Saved image', mediaCid: 'bafkreiabc' } }],
