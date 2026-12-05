@@ -1,6 +1,27 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Auth } from '../auth/auth-context.ts'
 import { renderAt } from '../test/render-at.tsx'
+
+// saving goes through the signed in session so fake that too
+// whatever gets saved is what getRecord sends back after
+let savedPortfolio: unknown = null
+const putRecord = vi.fn(async (_path: string, init: RequestInit) => {
+  savedPortfolio = { uri: 'at://saved', cid: 'saved', value: JSON.parse(String(init.body)).record }
+  return new Response('{}', { status: 200 })
+})
+vi.mock('../auth/oauth-client.ts', () => ({
+  restoreOAuthSession: async () => ({ fetchHandler: putRecord }),
+}))
+
+function signedInAs(did: string): Auth {
+  return {
+    status: 'signed-in',
+    session: { did, handle: 'someone.test' },
+    signIn: async () => {},
+    signOut: async () => {},
+  }
+}
 
 const DID = 'did:plc:alice'
 const PDS = 'https://pds.example.com'
@@ -40,9 +61,10 @@ function mockProfileResponse(
       return new Response(JSON.stringify({ id: DID, service }), { status: 200 })
     }
     if (url.includes('com.atproto.repo.getRecord')) {
+      const record = portfolio ?? savedPortfolio
       // null means they haven't made a portfolio profile so the pds says it isn't there
-      if (!portfolio) return new Response('{"error":"RecordNotFound"}', { status: 400 })
-      return new Response(JSON.stringify(portfolio), { status: 200 })
+      if (!record) return new Response('{"error":"RecordNotFound"}', { status: 400 })
+      return new Response(JSON.stringify(record), { status: 200 })
     }
     if (url.includes('com.atproto.repo.listRecords')) {
       return new Response(JSON.stringify({ records: projects }), { status: projectsStatus })
@@ -53,15 +75,16 @@ function mockProfileResponse(
 
 afterEach(() => {
   vi.restoreAllMocks()
+  putRecord.mockClear()
+  savedPortfolio = null
 })
 
 describe('ProfilePage', () => {
-  it('shows the name and handle', async () => {
+  it('shows the name', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
-    expect(screen.getByText('@alice.test')).toBeInTheDocument()
   })
 
   it('uses the handle as the name when there is no display name', async () => {
@@ -99,6 +122,45 @@ describe('ProfilePage', () => {
     expect(screen.getByText('I make things')).toBeInTheDocument()
     // their portfolio intro wins over the bluesky bio
     expect(screen.queryByText('bluesky bio')).not.toBeInTheDocument()
+  })
+
+  it('shows the extra things they filled in', async () => {
+    const portfolio = {
+      uri: `at://${DID}/com.at-folio.temp.profile/self`,
+      cid: 'cid1',
+      value: {
+        fullName: 'Alice Smith',
+        headline: 'Curiosity, in many forms.',
+        tagline: 'I like bikes',
+        availability: 'Open for work',
+        location: 'San Diego',
+        openTo: 'internships',
+        email: 'alice@example.com',
+        links: [{ label: 'LinkedIn', url: 'https://linkedin.com/in/alice' }],
+        workSubtitle: 'Some stuff I made',
+      },
+    }
+    mockProfileResponse(200, { did: DID, handle: 'alice.test' }, twoProjects, 200, portfolio)
+    renderAt('/profile/alice.test')
+
+    // the headline takes the name's place and the name moves to the top bar
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Curiosity, in many forms.' }),
+    ).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Portfolio sections' })
+    expect(within(nav).getByText('Alice Smith')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /Let's talk/ })).toHaveAttribute(
+      'href',
+      'mailto:alice@example.com',
+    )
+    expect(screen.getByText('I like bikes')).toBeInTheDocument()
+    expect(screen.getByText('Open for work')).toBeInTheDocument()
+    expect(screen.getByText('Based in San Diego. Open to internships.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute(
+      'href',
+      'https://linkedin.com/in/alice',
+    )
+    expect(screen.getByText('Some stuff I made')).toBeInTheDocument()
   })
 
   it('uses their bluesky bio when they have no portfolio profile', async () => {
@@ -155,6 +217,72 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByText("Couldn't load projects.")).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+  })
+
+  it('only shows edit profile on your own page', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+  })
+
+  it("doesn't show edit profile on someone else's page", async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs('did:plc:someoneelse'))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
+  })
+
+  it('opens the edit form with what is showing and cancel closes it', async () => {
+    mockProfileResponse(200, {
+      did: DID,
+      handle: 'alice.test',
+      displayName: 'Alice',
+      description: 'bluesky bio',
+    })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    expect(screen.getByLabelText('Full name')).toHaveValue('Alice')
+    expect(screen.getByLabelText('Intro')).toHaveValue('bluesky bio')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+  })
+
+  it('saves your edits to your pds and shows them', async () => {
+    mockProfileResponse(200, {
+      did: DID,
+      handle: 'alice.test',
+      displayName: 'Alice',
+      description: 'bluesky bio',
+    })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    // starts with what was showing
+    expect(screen.getByLabelText('Full name')).toHaveValue('Alice')
+    expect(screen.getByLabelText('Intro')).toHaveValue('bluesky bio')
+
+    fireEvent.change(screen.getByLabelText('Job title'), { target: { value: 'Designer' } })
+    fireEvent.change(screen.getByLabelText('Intro'), { target: { value: 'I draw things' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // the form closes and the edit button comes back once it's saved
+    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    expect(screen.getByText('I draw things')).toBeInTheDocument()
+    expect(screen.getByText('Designer')).toBeInTheDocument()
+    // went to putRecord as alice's profile record
+    const body = JSON.parse(String(putRecord.mock.calls[0][1].body))
+    expect(putRecord.mock.calls[0][0]).toBe('/xrpc/com.atproto.repo.putRecord')
+    expect(body).toMatchObject({
+      repo: DID,
+      collection: 'com.at-folio.temp.profile',
+      rkey: 'self',
+      record: { fullName: 'Alice', jobTitle: 'Designer', description: 'I draw things' },
+    })
   })
 
   it('says so when the handle has no account', async () => {

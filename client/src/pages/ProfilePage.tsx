@@ -1,5 +1,8 @@
 import { useParams } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useAuth } from '../auth/auth-context.ts'
+import { EditProfileForm } from '../components/profile/EditProfileForm.tsx'
+import { ProfileClosing } from '../components/profile/ProfileClosing.tsx'
 import { ProfileFooter } from '../components/profile/ProfileFooter.tsx'
 import { ProfileHero } from '../components/profile/ProfileHero.tsx'
 import { ProfileNav } from '../components/profile/ProfileNav.tsx'
@@ -7,6 +10,7 @@ import { SelectedWork } from '../components/profile/SelectedWork.tsx'
 import { usePortfolioProfile } from '../profile/usePortfolioProfile.ts'
 import { ProfileNotFoundError, useProfile } from '../profile/useProfile.ts'
 import { useProjects } from '../profile/useProjects.ts'
+import { useSavePortfolioProfile } from '../profile/useSavePortfolioProfile.ts'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in
@@ -16,6 +20,9 @@ export function ProfilePage() {
   // needs their did so this one waits for the bluesky profile to load first
   const projects = useProjects(profile?.did)
   const { data: portfolio } = usePortfolioProfile(profile?.did)
+  const auth = useAuth()
+  const save = useSavePortfolioProfile(profile?.did)
+  const [editing, setEditing] = useState(false)
 
   if (isPending) {
     return (
@@ -66,16 +73,75 @@ export function ProfilePage() {
   const shownHandle = profile.handle ?? handle
   // use the name from their portfolio first then bluesky and then just the handle
   const name = portfolio?.fullName || profile.displayName || shownHandle
-  // same for the picture and the intro
+  // same for the intro
   // portfolio is null when they haven't set one up so these fall back to bluesky
-  const avatar = portfolio?.avatarUrl ?? profile.avatar
   const intro = portfolio?.description ?? profile.description
+
+  // you can only edit your own page
+  const isOwner = auth.status === 'signed-in' && auth.session.did === profile.did
 
   return (
     <PageShell>
-      <ProfileNav name={name} avatar={avatar} />
-      <ProfileHero name={name} handle={shownHandle} jobTitle={portfolio?.jobTitle} intro={intro} />
-      <SelectedWork handle={shownHandle} projects={projects.data} failed={projects.isError} />
+      <ProfileNav name={name} email={portfolio?.email} />
+      {editing ? (
+        <EditProfileForm
+          // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
+          initial={{
+            fullName: name,
+            jobTitle: portfolio?.jobTitle ?? '',
+            headline: portfolio?.headline ?? '',
+            tagline: portfolio?.tagline ?? '',
+            availability: portfolio?.availability ?? '',
+            description: intro ?? '',
+            location: portfolio?.location ?? '',
+            openTo: portfolio?.openTo ?? '',
+            email: portfolio?.email ?? '',
+            links: portfolio?.links ?? [],
+            workSubtitle: portfolio?.workSubtitle ?? '',
+          }}
+          saving={save.isPending}
+          failed={save.isError}
+          onSave={(fields) => save.mutate(fields, { onSuccess: () => setEditing(false) })}
+          onCancel={() => {
+            save.reset()
+            setEditing(false)
+          }}
+        />
+      ) : (
+        <>
+          {isOwner && (
+            <div className="flex justify-end pt-6">
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+              >
+                Edit profile
+              </button>
+            </div>
+          )}
+          <ProfileHero
+            name={name}
+            jobTitle={portfolio?.jobTitle}
+            headline={portfolio?.headline}
+            tagline={portfolio?.tagline}
+            availability={portfolio?.availability}
+            intro={intro}
+            location={portfolio?.location}
+            openTo={portfolio?.openTo}
+            links={portfolio?.links}
+            email={portfolio?.email}
+          />
+        </>
+      )}
+      <SelectedWork
+        handle={shownHandle}
+        name={name}
+        subtitle={portfolio?.workSubtitle}
+        projects={projects.data}
+        failed={projects.isError}
+      />
+      <ProfileClosing handle={shownHandle} email={portfolio?.email} />
       <ProfileFooter name={name} />
     </PageShell>
   )
