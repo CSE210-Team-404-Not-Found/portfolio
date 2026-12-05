@@ -5,20 +5,27 @@ import { getPdsUrl } from './resolve-pds.ts'
 
 const PROFILE_COLLECTION = 'com.at-folio.temp.profile'
 
-// the fields in Max's profile lexicon
-type PortfolioProfileRecord = {
+export type ProfileLink = { label: string; url: string }
+
+// the fields on the page that don't need any extra work to show
+type ProfileTextFields = {
   fullName?: string
   jobTitle?: string
   description?: string
-  avatar?: BlobRef
+  // everything below isn't in Max's lexicon yet
+  headline?: string
+  tagline?: string
+  availability?: string
+  location?: string
+  openTo?: string
+  email?: string
+  links?: ProfileLink[]
+  workSubtitle?: string
 }
 
-export type PortfolioProfile = {
-  fullName?: string
-  jobTitle?: string
-  description?: string
-  avatarUrl?: string
-}
+type PortfolioProfileRecord = ProfileTextFields & { avatar?: BlobRef }
+
+export type PortfolioProfile = ProfileTextFields & { avatarUrl?: string }
 
 /** Loads someone's portfolio profile (not their bluesky one) from their PDS. */
 export function usePortfolioProfile(did: string | undefined) {

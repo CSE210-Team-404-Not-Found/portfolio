@@ -1,14 +1,36 @@
+import type { ProfileLink } from '../../profile/usePortfolioProfile.ts'
+
 type ProfileHeroProps = {
   name: string
-  handle: string
   jobTitle?: string
+  headline?: string
+  tagline?: string
+  availability?: string
   intro?: string
-  links?: { label: string; url: string }[]
+  location?: string
+  openTo?: string
+  links?: ProfileLink[]
+  email?: string
 }
 
 // big section at the top of the figma profile page
-// left side is job title + name and right side is the intro + links
-export function ProfileHero({ name, handle, jobTitle, intro, links = [] }: ProfileHeroProps) {
+// left side is job title + headline and right side is the intro + links
+// everything but the name is optional and just doesn't show if it's empty
+export function ProfileHero({
+  name,
+  jobTitle,
+  headline,
+  tagline,
+  availability,
+  intro,
+  location,
+  openTo,
+  links = [],
+  email,
+}: ProfileHeroProps) {
+  // email goes at the end of the links like in figma
+  const allLinks = email ? [...links, { label: 'Email', url: `mailto:${email}` }] : links
+
   return (
     <section id="about" aria-label="About" className="grid gap-8 py-12 md:grid-cols-12 md:py-16">
       <div className="md:col-span-7">
@@ -17,17 +39,30 @@ export function ProfileHero({ name, handle, jobTitle, intro, links = [] }: Profi
             {jobTitle}
           </p>
         )}
-        {/* figma has a slogan here but nothing stores one yet so it's the name for now */}
-        <h1 className="mt-3 text-4xl break-words sm:text-5xl md:text-6xl">{name}</h1>
-        <p className="mt-3 text-neutral-500 dark:text-neutral-400">@{handle}</p>
+        {/* their name is already in the top bar so this is their headline if they wrote one */}
+        <h1 className="mt-3 text-4xl break-words sm:text-5xl md:text-6xl">{headline || name}</h1>
+        {tagline && <p className="mt-3 text-neutral-500 dark:text-neutral-400">{tagline}</p>}
+        {availability && (
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-neutral-200 px-3 py-1 text-xs dark:bg-neutral-800">
+            <span aria-hidden="true">•</span>
+            {availability}
+          </p>
+        )}
       </div>
 
       <div className="md:col-span-5 md:pt-8">
         {intro && <p className="whitespace-pre-line break-words">{intro}</p>}
 
-        {links.length > 0 && (
+        {(location || openTo) && (
+          <p className="mt-5 text-sm text-neutral-600 dark:text-neutral-400">
+            {location && `Based in ${location}. `}
+            {openTo && `Open to ${openTo}.`}
+          </p>
+        )}
+
+        {allLinks.length > 0 && (
           <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {links.map((link) => (
+            {allLinks.map((link) => (
               <li key={link.url}>
                 <a
                   href={link.url}
