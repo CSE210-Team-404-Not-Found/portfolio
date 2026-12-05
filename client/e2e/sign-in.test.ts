@@ -25,6 +25,8 @@ test('signs in and out', async ({ page }) => {
   await expect(page.getByRole('banner').getByText(`@${HANDLE}`)).toBeVisible()
   await expect(page.getByText('You are signed in')).toBeVisible()
 
+  // Sign out sits in the account's menu, which opens on hover.
+  await page.getByRole('banner').getByText(`@${HANDLE}`).hover()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
