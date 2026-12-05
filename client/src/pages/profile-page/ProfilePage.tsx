@@ -140,6 +140,7 @@ export function ProfilePage() {
         subtitle={portfolio?.workSubtitle}
         projects={projects.data}
         failed={projects.isError}
+        isOwner={isOwner}
       />
       <ProfileClosing handle={shownHandle} email={portfolio?.email} />
       <ProfileFooter name={name} />
