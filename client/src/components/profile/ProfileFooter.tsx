@@ -7,7 +7,7 @@ export function ProfileFooter({ name }: { name: string }) {
       <span>
         © {year} {name}
       </span>
-      <span>Made with OpenShowcase</span>
+      <span>Made with ATFolio</span>
     </footer>
   )
 }
