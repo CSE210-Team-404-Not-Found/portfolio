@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { renderAt } from '../test/render-at.tsx'
+import { renderAt } from '../../test/render-at.tsx'
 
 const DID = 'did:plc:alice'
 const PDS = 'https://pds.example.com'
