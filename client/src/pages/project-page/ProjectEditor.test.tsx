@@ -1,0 +1,329 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ProjectEditor } from './ProjectEditor.tsx'
+
+function renderEditor(props: Partial<Parameters<typeof ProjectEditor>[0]> = {}) {
+  const onSave = vi.fn()
+  const view = render(
+    <ProjectEditor saving={false} onSave={onSave} onCancel={() => {}} {...props} />,
+  )
+  return { onSave, ...view }
+}
+
+// types into the description the way a browser does, prosemirror reads the change from the dom
+async function typeDescription(html: string) {
+  await act(async () => {
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    description.innerHTML = html
+    fireEvent.input(description)
+  })
+}
+
+function stubMicrophone(getUserMedia?: () => Promise<unknown>) {
+  // prosemirror reads these when it starts up
+  const { platform, userAgent, vendor } = navigator
+  vi.stubGlobal('navigator', {
+    platform,
+    userAgent,
+    vendor,
+    maxTouchPoints: 0,
+    mediaDevices: getUserMedia && { getUserMedia },
+  })
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'elementFromPoint')
+})
+
+describe('ProjectEditor', () => {
+  it('hands back the title, summary, description, and thumbnail', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:thumb')
+    const { onSave } = renderEditor()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New project' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'New summary' } })
+    await typeDescription('<p>My <strong>new</strong> project</p>')
+    const thumbnail = new File(['image'], 'thumb.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText(/Thumbnail/), { target: { files: [thumbnail] } })
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:thumb')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+
+    expect(onSave).toHaveBeenCalledOnce()
+    const draft = onSave.mock.calls[0][0]
+    expect(draft).toMatchObject({ title: 'New project', summary: 'New summary', thumbnailFile: thumbnail })
+    expect(draft.document.content[0].content).toContainEqual({ type: 'text', marks: [{ type: 'bold' }], text: 'new' })
+  })
+
+  it('opens an existing project with its description', () => {
+    renderEditor({
+      initial: {
+        title: 'Portfolio site',
+        summary: 'A personal site',
+        thumbnailUrl: 'https://pds.example/thumb',
+        document: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'My contribution', marks: [{ type: 'bold' }] }] }],
+        },
+      },
+      onDelete: () => {},
+    })
+    expect(screen.getByLabelText('Title')).toHaveValue('Portfolio site')
+    expect(screen.getByText('My contribution').tagName).toBe('STRONG')
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'https://pds.example/thumb')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+  })
+
+  it('shows why saving failed', () => {
+    renderEditor({ error: 'Description must be 20,000 characters or fewer.' })
+    expect(screen.getByRole('alert')).toHaveTextContent('20,000 characters')
+  })
+
+  it('rejects unsupported and oversized thumbnails', () => {
+    const { onSave } = renderEditor()
+    fireEvent.change(screen.getByLabelText(/Thumbnail/), {
+      target: { files: [new File(['file'], 'file.svg', { type: 'image/svg+xml' })] },
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a JPEG, PNG, WebP, or GIF thumbnail.')
+    fireEvent.change(screen.getByLabelText(/Thumbnail/), {
+      target: { files: [new File([new ArrayBuffer(1024 * 1024 + 1)], 'big.png', { type: 'image/png' })] },
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Thumbnails must be 1 MB or smaller.')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('formats the description from the toolbar', () => {
+    renderEditor()
+    for (const name of ['Heading', 'Subheading', 'Bold', 'Italic', 'Bullet list', 'Numbered list']) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    }
+    // pressing a button keeps the selection in the description
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Bold' }))).toBe(false)
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Add video' }))).toBe(false)
+  })
+
+  it('turns a pasted YouTube link into a video', () => {
+    const { container } = renderEditor()
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    const paste = (text: string) =>
+      fireEvent.paste(description, { clipboardData: { getData: (type: string) => (type === 'text/plain' ? text : '') } })
+    paste('https://youtu.be/abcdefghijk')
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain('abcdefghijk')
+    // anything else is pasted as it is
+    paste('plain words')
+    expect(description).toHaveTextContent('plain words')
+  })
+
+  it('adds a dropped image where it landed', async () => {
+    renderEditor()
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    // jsdom has no layout, so prosemirror is told what's under the pointer
+    document.elementFromPoint = () => description
+    const drop = (files: File[]) => fireEvent.drop(description, { dataTransfer: { files, getData: () => '' } })
+    expect(drop([new File(['png'], 'dropped.png', { type: 'image/png' })])).toBe(false)
+    expect(await screen.findByAltText('dropped')).toHaveAttribute('src', 'data:image/png;base64,cG5n')
+    expect(drop([new File(['x'], 'notes.txt', { type: 'text/plain' })])).toBe(false)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PNG, JPEG, WebP, GIF, or GLB file.')
+    // dropping text is left to the editor
+    expect(drop([])).toBe(true)
+  })
+
+  it('adds an image from the file picker and refuses other files', async () => {
+    const open = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    renderEditor()
+    for (const name of ['Add image', 'Add 3D model', 'Import JSON']) fireEvent.click(screen.getByRole('button', { name }))
+    expect(open).toHaveBeenCalledTimes(3)
+    fireEvent.change(screen.getByLabelText('Body image'), {
+      target: { files: [new File(['png'], 'picked.png', { type: 'image/png' })] },
+    })
+    expect(await screen.findByAltText('picked')).toHaveAttribute('src', 'data:image/png;base64,cG5n')
+    fireEvent.change(screen.getByLabelText('3D model file'), {
+      target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PNG, JPEG, WebP, GIF, or GLB file.')
+  })
+
+  it('downloads the description as JSON without the saved media references', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:document')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    renderEditor({
+      initial: {
+        title: 'Portfolio site',
+        summary: 'A personal site',
+        document: {
+          type: 'doc',
+          content: [{ type: 'image', attrs: { src: 'https://pds.example/img', alt: 'Saved image', mediaCid: 'bafkreiabc' } }],
+        },
+      },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Download JSON' }))
+    expect(click).toHaveBeenCalledOnce()
+    const json = await (createObjectURL.mock.calls[0][0] as Blob).text()
+    expect(json).toContain('"alt": "Saved image"')
+    expect(json).not.toContain('mediaCid')
+    vi.runAllTimers()
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:document')
+  })
+
+  it('asks before deleting', () => {
+    const onDelete = vi.fn()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    renderEditor({ onDelete })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete project' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete project' }))
+    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(onDelete).toHaveBeenCalledOnce()
+  })
+
+  it('imports a document with media without saving it', async () => {
+    const { onSave } = renderEditor()
+    const document = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'My imported project' }] },
+        { type: 'image', attrs: { src: 'data:image/png;base64,aGVsbG8=', alt: 'Demo image' } },
+        { type: 'audioRecording', attrs: { src: 'data:audio/wav;base64,aGVsbG8=' } },
+      ],
+    }
+    const file = new File([JSON.stringify(document)], 'portfolio.json', { type: 'application/json' })
+    fireEvent.change(screen.getByLabelText('Import document'), { target: { files: [file] } })
+
+    expect(await screen.findByText('My imported project')).toBeInTheDocument()
+    expect(screen.getByAltText('Demo image')).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('only imports JSON files, after what is already written', async () => {
+    renderEditor()
+    await typeDescription('<p>Already here</p>')
+    const importFile = (file: File) =>
+      fireEvent.change(screen.getByLabelText('Import document'), { target: { files: [file] } })
+    importFile(new File(['{}'], 'notes.txt', { type: 'text/plain' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a Tiptap JSON file, up to 30 MB.')
+    const document = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Imported after' }] }] }
+    importFile(new File([JSON.stringify(document)], 'more.json', { type: 'application/json' }))
+    expect(await screen.findByText('Imported after')).toBeInTheDocument()
+    expect(screen.getByText('Already here')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps the draft when an imported file is not a document', async () => {
+    renderEditor()
+    await typeDescription('<p>Keep me</p>')
+    const file = new File(['{"type":"doc","content":[{"type":"unknown"}]}'], 'broken.json', {
+      type: 'application/json',
+    })
+    fireEvent.change(screen.getByLabelText('Import document'), { target: { files: [file] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not import')
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveTextContent('Keep me')
+  })
+
+  it('says when recording is unavailable', () => {
+    stubMicrophone()
+    renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Record audio' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('unavailable in this browser')
+  })
+
+  it('says so when the microphone is blocked', async () => {
+    stubMicrophone(() => Promise.reject(new DOMException('Denied', 'NotAllowedError')))
+    vi.stubGlobal('MediaRecorder', class {})
+    renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Record audio' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Microphone access was denied')
+  })
+
+  it('adds the recording when it stops and turns the microphone off', async () => {
+    const stopTrack = vi.fn()
+    stubMicrophone(() => Promise.resolve({ getTracks: () => [{ stop: stopTrack }] }))
+    vi.stubGlobal(
+      'MediaRecorder',
+      class {
+        state = 'inactive'
+        mimeType = 'audio/webm'
+        ondataavailable: ((event: { data: Blob }) => void) | null = null
+        onstop: (() => Promise<void>) | null = null
+        onerror: (() => void) | null = null
+        start() {
+          this.state = 'recording'
+        }
+        stop() {
+          this.state = 'inactive'
+          this.ondataavailable?.({ data: new Blob(['audio'], { type: 'audio/webm' }) })
+          void this.onstop?.()
+        }
+      },
+    )
+    const { container } = renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Record audio' }))
+    const stop = await screen.findByRole('button', { name: 'Stop recording' })
+    expect(container.querySelector('audio')).toBeNull()
+    // can't save halfway through a recording
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeDisabled()
+
+    fireEvent.click(stop)
+    await waitFor(() =>
+      expect(container.querySelector('audio')?.getAttribute('src')).toContain('data:audio/webm;base64,'),
+    )
+    expect(stopTrack).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled()
+  })
+
+  it('adds a link from the dialog without submitting the project', () => {
+    const { onSave } = renderEditor()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }))
+    expect(screen.getByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'My repository' } })
+    fireEvent.change(screen.getByLabelText('Link URL'), { target: { value: 'https://github.com/example/project' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply link' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('link', { name: 'My repository' })).toHaveAttribute(
+      'href',
+      'https://github.com/example/project',
+    )
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('only adds YouTube videos', () => {
+    const { container, onSave } = renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Add video' }))
+    fireEvent.change(screen.getByLabelText('Video URL'), { target: { value: 'https://example.com/video' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Insert video' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('YouTube')
+
+    fireEvent.change(screen.getByLabelText('Video URL'), { target: { value: 'https://youtu.be/abcdefghijk' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Insert video' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain(
+      'youtube-nocookie.com/embed/abcdefghijk',
+    )
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('closes the dialogs without adding anything', () => {
+    const { container } = renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }))
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Do not insert' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveTextContent('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add video' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(container.querySelector('iframe')).toBeNull()
+
+    // escape closes it too
+    fireEvent.click(screen.getByRole('button', { name: 'Add video' }))
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

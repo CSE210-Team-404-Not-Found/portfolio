@@ -1,7 +1,8 @@
 // finds which server (PDS) someone's account lives on so we can read their records from it
 // reference: https://atproto.com/specs/did
 
-const PLC_DIRECTORY = 'https://plc.directory'
+// `.env.docker` points this at the local network's directory instead
+const PLC_DIRECTORY: string = import.meta.env.VITE_PLC_DIRECTORY_URL ?? 'https://plc.directory'
 
 type DidDocument = {
   service?: { id: string; type: string; serviceEndpoint: string }[]
