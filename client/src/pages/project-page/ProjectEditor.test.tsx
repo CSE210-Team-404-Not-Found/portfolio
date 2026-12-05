@@ -19,15 +19,23 @@ async function typeDescription(html: string) {
   })
 }
 
-function stubMicrophone(getUserMedia: () => Promise<unknown>) {
+function stubMicrophone(getUserMedia?: () => Promise<unknown>) {
   // prosemirror reads these when it starts up
   const { platform, userAgent, vendor } = navigator
-  vi.stubGlobal('navigator', { platform, userAgent, vendor, maxTouchPoints: 0, mediaDevices: { getUserMedia } })
+  vi.stubGlobal('navigator', {
+    platform,
+    userAgent,
+    vendor,
+    maxTouchPoints: 0,
+    mediaDevices: getUserMedia && { getUserMedia },
+  })
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'elementFromPoint')
 })
 
 describe('ProjectEditor', () => {
@@ -73,13 +81,93 @@ describe('ProjectEditor', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('20,000 characters')
   })
 
-  it('rejects unsupported thumbnails', () => {
+  it('rejects unsupported and oversized thumbnails', () => {
     const { onSave } = renderEditor()
     fireEvent.change(screen.getByLabelText(/Thumbnail/), {
       target: { files: [new File(['file'], 'file.svg', { type: 'image/svg+xml' })] },
     })
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a JPEG, PNG, WebP, or GIF thumbnail.')
+    fireEvent.change(screen.getByLabelText(/Thumbnail/), {
+      target: { files: [new File([new ArrayBuffer(1024 * 1024 + 1)], 'big.png', { type: 'image/png' })] },
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Thumbnails must be 1 MB or smaller.')
     expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('formats the description from the toolbar', () => {
+    renderEditor()
+    for (const name of ['Heading', 'Subheading', 'Bold', 'Italic', 'Bullet list', 'Numbered list']) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    }
+    // pressing a button keeps the selection in the description
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Bold' }))).toBe(false)
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Add video' }))).toBe(false)
+  })
+
+  it('turns a pasted YouTube link into a video', () => {
+    const { container } = renderEditor()
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    const paste = (text: string) =>
+      fireEvent.paste(description, { clipboardData: { getData: (type: string) => (type === 'text/plain' ? text : '') } })
+    paste('https://youtu.be/abcdefghijk')
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain('abcdefghijk')
+    // anything else is pasted as it is
+    paste('plain words')
+    expect(description).toHaveTextContent('plain words')
+  })
+
+  it('adds a dropped image where it landed', async () => {
+    renderEditor()
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    // jsdom has no layout, so prosemirror is told what's under the pointer
+    document.elementFromPoint = () => description
+    const drop = (files: File[]) => fireEvent.drop(description, { dataTransfer: { files, getData: () => '' } })
+    expect(drop([new File(['png'], 'dropped.png', { type: 'image/png' })])).toBe(false)
+    expect(await screen.findByAltText('dropped')).toHaveAttribute('src', 'data:image/png;base64,cG5n')
+    expect(drop([new File(['x'], 'notes.txt', { type: 'text/plain' })])).toBe(false)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PNG, JPEG, WebP, GIF, or GLB file.')
+    // dropping text is left to the editor
+    expect(drop([])).toBe(true)
+  })
+
+  it('adds an image from the file picker and refuses other files', async () => {
+    const open = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    renderEditor()
+    for (const name of ['Add image', 'Add 3D model', 'Import JSON']) fireEvent.click(screen.getByRole('button', { name }))
+    expect(open).toHaveBeenCalledTimes(3)
+    fireEvent.change(screen.getByLabelText('Body image'), {
+      target: { files: [new File(['png'], 'picked.png', { type: 'image/png' })] },
+    })
+    expect(await screen.findByAltText('picked')).toHaveAttribute('src', 'data:image/png;base64,cG5n')
+    fireEvent.change(screen.getByLabelText('3D model file'), {
+      target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PNG, JPEG, WebP, GIF, or GLB file.')
+  })
+
+  it('downloads the description as JSON without the saved media references', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:document')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    renderEditor({
+      initial: {
+        title: 'Portfolio site',
+        summary: 'A personal site',
+        document: {
+          type: 'doc',
+          content: [{ type: 'image', attrs: { src: 'https://pds.example/img', alt: 'Saved image', mediaCid: 'bafkreiabc' } }],
+        },
+      },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Download JSON' }))
+    expect(click).toHaveBeenCalledOnce()
+    const json = await (createObjectURL.mock.calls[0][0] as Blob).text()
+    expect(json).toContain('"alt": "Saved image"')
+    expect(json).not.toContain('mediaCid')
+    vi.runAllTimers()
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:document')
   })
 
   it('asks before deleting', () => {
@@ -111,6 +199,20 @@ describe('ProjectEditor', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
+  it('only imports JSON files, after what is already written', async () => {
+    renderEditor()
+    await typeDescription('<p>Already here</p>')
+    const importFile = (file: File) =>
+      fireEvent.change(screen.getByLabelText('Import document'), { target: { files: [file] } })
+    importFile(new File(['{}'], 'notes.txt', { type: 'text/plain' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a Tiptap JSON file, up to 30 MB.')
+    const document = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Imported after' }] }] }
+    importFile(new File([JSON.stringify(document)], 'more.json', { type: 'application/json' }))
+    expect(await screen.findByText('Imported after')).toBeInTheDocument()
+    expect(screen.getByText('Already here')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('keeps the draft when an imported file is not a document', async () => {
     renderEditor()
     await typeDescription('<p>Keep me</p>')
@@ -120,6 +222,13 @@ describe('ProjectEditor', () => {
     fireEvent.change(screen.getByLabelText('Import document'), { target: { files: [file] } })
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not import')
     expect(screen.getByRole('textbox', { name: 'Description' })).toHaveTextContent('Keep me')
+  })
+
+  it('says when recording is unavailable', () => {
+    stubMicrophone()
+    renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Record audio' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('unavailable in this browser')
   })
 
   it('says so when the microphone is blocked', async () => {
@@ -211,5 +320,10 @@ describe('ProjectEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(container.querySelector('iframe')).toBeNull()
+
+    // escape closes it too
+    fireEvent.click(screen.getByRole('button', { name: 'Add video' }))
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
