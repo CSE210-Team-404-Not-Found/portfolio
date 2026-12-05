@@ -63,6 +63,8 @@ describe('ProjectEditor', () => {
         title: 'Portfolio site',
         summary: 'A personal site',
         thumbnailUrl: 'https://pds.example/thumb',
+        collaborators: [],
+        edits: [],
         document: {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'My contribution', marks: [{ type: 'bold' }] }] }],
@@ -155,6 +157,8 @@ describe('ProjectEditor', () => {
       initial: {
         title: 'Portfolio site',
         summary: 'A personal site',
+        collaborators: [],
+        edits: [],
         document: {
           type: 'doc',
           content: [{ type: 'image', attrs: { src: 'https://pds.example/img', alt: 'Saved image', mediaCid: 'bafkreiabc' } }],

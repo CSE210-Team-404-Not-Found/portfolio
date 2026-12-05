@@ -1,7 +1,7 @@
-import type { Editor, JSONContent } from '@tiptap/core'
+import { generateHTML, type Editor, type JSONContent } from '@tiptap/core'
 import { getBlobCidString, type BlobRef } from '@atproto/lex'
 import { getBlobUrl } from '../../../profile/blob-url.ts'
-import { isYoutubeUrl } from './extensions.ts'
+import { isYoutubeUrl, projectExtensions } from './extensions.ts'
 
 export const MAX_MEDIA_SIZE = 10 * 1024 * 1024
 export const MAX_IMAGE_SIZE = 1024 * 1024
@@ -67,7 +67,8 @@ export function validateMedia(document: JSONContent) {
     count++
     if (node.type === 'image') images++
     const src = String(node.attrs?.src ?? '')
-    if (src.startsWith('https://')) return
+    // already saved on a pds, which can be plain http on the local network
+    if (node.attrs?.mediaCid || src.startsWith('https://')) return
     const blob = dataUrlBlob(src)
     totalBytes += blob.size
     const validMime =
@@ -122,6 +123,26 @@ export async function prepareDocument(
   }
   // media that was taken out of the document drops off the record here
   return { document: saved, media }
+}
+
+function byteLength(text: string) {
+  return new TextEncoder().encode(text).byteLength
+}
+
+/**
+ * Uploads the description twice: as Tiptap JSON, which this app reads, and as HTML for other apps.
+ * Gives back both blob refs for the record. Media in the document should already point at the pds it's saved to.
+ */
+export async function uploadDocument(document: JSONContent, uploadBlob: (blob: Blob) => Promise<BlobRef>) {
+  const jsonText = JSON.stringify(document)
+  const htmlText = generateHTML(document, projectExtensions())
+  if (byteLength(jsonText) > MAX_DOCUMENT_SIZE || byteLength(htmlText) > MAX_DOCUMENT_SIZE) {
+    throw new EditorError('Description is too large to save (500 KB limit).')
+  }
+  return {
+    tiptapJson: await uploadBlob(new Blob([jsonText], { type: 'application/json' })),
+    tiptapHtml: await uploadBlob(new Blob([htmlText], { type: 'text/html' })),
+  }
 }
 
 /** Points saved media at their current pds, in case they've moved since it was saved. */

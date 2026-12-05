@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 // bluesky's appview knows everyone's profile and handle
 // `.env.docker` points this at the local network's appview instead
-const APPVIEW_URL: string = import.meta.env.VITE_APPVIEW_URL ?? 'https://public.api.bsky.app'
+export const APPVIEW_URL: string = import.meta.env.VITE_APPVIEW_URL ?? 'https://public.api.bsky.app'
 const GET_PROFILE_URL = `${APPVIEW_URL}/xrpc/app.bsky.actor.getProfile`
 
 export type Profile = {
