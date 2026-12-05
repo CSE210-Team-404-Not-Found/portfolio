@@ -1,0 +1,227 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Auth } from '../../auth/auth-context.ts'
+import { renderAt } from '../../test/render-at.tsx'
+
+const DID = 'did:plc:alice'
+const PDS = 'https://pds.example.com'
+// project ids are tids
+const RKEY = '3lbrealbike2a'
+const NEW_RKEY = '3lbnewprojaaa'
+const PROJECT_URI = `at://${DID}/com.at-folio.project/${RKEY}`
+// any valid cids do, records and files use different kinds
+const RECORD_CID = 'bafyreid3amaa7flxa6rj5a4k3hz4a5zpm6a5zo7taazvw7uxyixdxjeb7m'
+const THUMB_CID = 'bafkreiaf53wc24eek2knhoujvwpbynfwwtmamj24hrr3qqsbuqfoiwi4uq'
+const JSON_CID = 'bafkreiacxulv6muxea3yz2b52vvbw2y7kki2mamc23cuwxqnd2gsjcrgpi'
+// what each upload gets back, by its content type
+const UPLOADED_CIDS: Record<string, string> = {
+  'application/json': 'bafkreidbaxlmy5vpiabsl2knlcgoken6lp63w45ug7ofd3fehel5pjb6hu',
+  'text/html': 'bafkreihf4i4vmc6bewra74vmd7vfbek3ygmn2t23kjloyrd2rjy6aajswm',
+}
+
+// writes go through the signed in session so fake that
+const fetchHandler = vi.fn(async (path: string, init: RequestInit) => {
+  // saving reads what's there first
+  if (path.startsWith('/xrpc/com.atproto.repo.getRecord')) return Response.json(savedProject)
+  if (path.endsWith('uploadBlob')) {
+    const type = (init.body as Blob).type
+    const blob = { $type: 'blob', ref: { $link: UPLOADED_CIDS[type] }, mimeType: type, size: 1 }
+    return Response.json({ blob })
+  }
+  if (path.endsWith('createRecord')) {
+    return Response.json({ uri: `at://${DID}/com.at-folio.project/${NEW_RKEY}`, cid: RECORD_CID })
+  }
+  if (path.endsWith('putRecord')) return Response.json({ uri: PROJECT_URI, cid: RECORD_CID })
+  return Response.json({})
+})
+vi.mock('../../auth/oauth-client.ts', () => ({
+  restoreOAuthSession: async (did: string) => ({ did, fetchHandler }),
+}))
+
+function signedInAs(did: string): Auth {
+  return {
+    status: 'signed-in',
+    session: { did, handle: 'alice.test' },
+    signIn: async () => {},
+    signOut: async () => {},
+  }
+}
+
+// the json a saved description is stored as
+const savedDocument = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'My contribution', marks: [{ type: 'bold' }] }] }],
+}
+
+const savedProject = {
+  uri: PROJECT_URI,
+  cid: RECORD_CID,
+  value: {
+    $type: 'com.at-folio.project',
+    title: 'Bike Map',
+    summary: 'Bike racks around campus',
+    thumbnail: { $type: 'blob', ref: { $link: THUMB_CID }, mimeType: 'image/png', size: 1 },
+    tiptapJson: { $type: 'blob', ref: { $link: JSON_CID }, mimeType: 'application/json', size: 1 },
+    // something another app added, saving shouldn't drop it
+    tags: ['maps'],
+  },
+}
+
+// fakes bluesky's getProfile plus plc.directory and their pds
+// getRecord gets whatever status and body the test passes in
+function mockServers(recordStatus: number, recordBody: unknown) {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input instanceof Request ? input.url : input)
+    if (url.includes('app.bsky.actor.getProfile')) {
+      return Response.json({ did: DID, handle: 'alice.test' }, { status: 200 })
+    }
+    if (url.startsWith('https://plc.directory/')) {
+      const service = [
+        { id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: PDS },
+      ]
+      return Response.json({ id: DID, service }, { status: 200 })
+    }
+    if (url.includes('com.atproto.repo.getRecord')) {
+      return Response.json(recordBody, { status: recordStatus })
+    }
+    if (url.includes('com.atproto.sync.getBlob') && url.includes(JSON_CID)) {
+      return Response.json(savedDocument, { status: 200 })
+    }
+    if (url.includes('com.atproto.repo.listRecords')) {
+      return Response.json({ records: [] }, { status: 200 })
+    }
+    return new Response('{}', { status: 404 })
+  })
+}
+
+// what was sent for one kind of write
+function sentTo(method: string) {
+  const call = fetchHandler.mock.calls.find(([path]) => path.endsWith(method))
+  return call && JSON.parse(String(call[1].body))
+}
+
+beforeEach(() => {
+  fetchHandler.mockClear()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('ProjectPage', () => {
+  it('shows the project title and a link back to the profile', async () => {
+    mockServers(200, savedProject)
+    renderAt(`/profile/alice.test/project/${RKEY}`)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bike Map' })).toBeInTheDocument()
+    expect(screen.getByText('Bike racks around campus')).toBeInTheDocument()
+    // the description shows without having to edit
+    expect(screen.getByText('My contribution').tagName).toBe('STRONG')
+    expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull()
+    expect(screen.getByRole('link', { name: /Back to @alice\.test/ })).toHaveAttribute(
+      'href',
+      '/profile/alice.test',
+    )
+    // not their project so no editing
+    expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull()
+  })
+
+  it('says so when the project does not exist', async () => {
+    // what the pds sends for a record that isn't there
+    mockServers(400, { error: 'RecordNotFound' })
+    renderAt('/profile/alice.test/project/nothinghere')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Project not found' }),
+    ).toBeInTheDocument()
+  })
+
+  it('lets the owner edit the project and saves it to their pds', async () => {
+    mockServers(200, savedProject)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit project' }))
+    expect(await screen.findByLabelText('Title')).toHaveValue('Bike Map')
+    expect(screen.getByText('My contribution').tagName).toBe('STRONG')
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: '  Bike Map 2  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    // back to the project once it's saved
+    expect(await screen.findByRole('button', { name: 'Edit project' })).toBeInTheDocument()
+    const put = sentTo('putRecord')
+    expect(put).toMatchObject({ repo: DID, collection: 'com.at-folio.project', rkey: RKEY })
+    expect(put.record).toMatchObject({
+      title: 'Bike Map 2',
+      summary: 'Bike racks around campus',
+      descriptionFormat: 'tiptap-media-v1',
+      // the thumbnail wasn't changed so it isn't uploaded again
+      thumbnail: savedProject.value.thumbnail,
+      tiptapJson: { ref: { $link: UPLOADED_CIDS['application/json'] } },
+      tiptapHtml: { ref: { $link: UPLOADED_CIDS['text/html'] } },
+      tags: ['maps'],
+    })
+    const htmlUpload = fetchHandler.mock.calls.find(
+      ([path, init]) => path.endsWith('uploadBlob') && init.body instanceof Blob && init.body.type === 'text/html',
+    )!
+    expect(await (htmlUpload[1].body as Blob).text()).toBe('<p><strong>My contribution</strong></p>')
+  })
+
+  it('checks the description length before uploading anything', async () => {
+    mockServers(200, savedProject)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit project' }))
+    const description = await screen.findByRole('textbox', { name: 'Description' })
+    description.innerHTML = `<p>${'a'.repeat(20_001)}</p>`
+    fireEvent.input(description)
+    await waitFor(() => expect(description).toHaveTextContent('a'.repeat(20_001)))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('20,000 characters')
+    expect(fetchHandler).not.toHaveBeenCalled()
+  })
+
+  it('deletes the project and goes back to the profile', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockServers(200, savedProject)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit project' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }))
+
+    expect(await screen.findByRole('heading', { name: 'Selected work' })).toBeInTheDocument()
+    expect(sentTo('deleteRecord')).toEqual({
+      repo: DID,
+      collection: 'com.at-folio.project',
+      rkey: RKEY,
+    })
+  })
+})
+
+describe('NewProjectPage', () => {
+  it('creates a project and opens it', async () => {
+    mockServers(200, savedProject)
+    renderAt('/profile/alice.test/project/new', signedInAs(DID))
+
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Study Bot' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'Pairs up classmates' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+
+    // the new project's page loads whatever getRecord sends back
+    expect(await screen.findByRole('button', { name: 'Edit project' })).toBeInTheDocument()
+    expect(sentTo('createRecord')).toMatchObject({
+      repo: DID,
+      collection: 'com.at-folio.project',
+      record: { title: 'Study Bot', summary: 'Pairs up classmates' },
+    })
+    expect(sentTo('createRecord').record).not.toHaveProperty('thumbnail')
+  })
+
+  it('only lets you add projects to your own profile', async () => {
+    mockServers(200, savedProject)
+    renderAt('/profile/alice.test/project/new')
+
+    expect(await screen.findByText('Sign in as @alice.test to add a project here.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Title')).toBeNull()
+  })
+})

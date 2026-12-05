@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Auth, AuthContext, type AuthState } from '../auth/auth-context.ts'
-import { authError } from '../auth/errors.ts'
-import { createAppRouter } from '../router.ts'
+import { type Auth, AuthContext, type AuthState } from '../../auth/auth-context.ts'
+import { authError } from '../../auth/errors.ts'
+import { createAppRouter } from '../../router.ts'
 
 type SetState = (state: AuthState) => void
 
@@ -221,5 +221,27 @@ describe('Header', () => {
 
     expect(await screen.findByText('Your account')).toBeInTheDocument()
     expect(screen.queryByText('@handle.invalid')).not.toBeInTheDocument()
+  })
+
+  it('links the name and avatar to your profile page', async () => {
+    renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/')
+
+    const link = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
+    expect(link).toHaveAttribute('href', '/profile/maya.bsky.social')
+  })
+
+  it('links to your profile by did when the handle is unconfirmed', async () => {
+    renderApp(
+      {
+        initial: {
+          status: 'signed-in',
+          session: { did: 'did:plc:test', handle: 'handle.invalid' },
+        },
+      },
+      '/',
+    )
+
+    const link = await screen.findByRole('link', { name: /Your account/ })
+    expect(link).toHaveAttribute('href', '/profile/did%3Aplc%3Atest')
   })
 })
