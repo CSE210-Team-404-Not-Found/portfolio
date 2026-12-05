@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from '@tanstack/react-router'
-import { useAuth } from '../auth/auth-context.ts'
-import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../auth/handle.ts'
+import { useAuth } from '../../auth/auth-context.ts'
+import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../../auth/handle.ts'
 
 export function LoginPage() {
   const auth = useAuth()
