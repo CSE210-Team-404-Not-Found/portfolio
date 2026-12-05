@@ -1,0 +1,24 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import type { Collaborator } from '../lexicons/com/at-folio/project.ts'
+import { copyProject, type CopyProgress } from './copy-project.ts'
+
+/**
+ * Accepts an invite by copying the inviter's project into the signed in user's PDS.
+ * Gives back the mutation plus how far the copy has got. The mutation resolves to the new copy's rkey.
+ */
+export function useAcceptInvite(inviterDid: string, rkey: string, myDid: string) {
+  const queryClient = useQueryClient()
+  const [progress, setProgress] = useState<CopyProgress>()
+  const accept = useMutation({
+    mutationFn: (collaborators: Collaborator[]) =>
+      copyProject({ fromDid: inviterDid, fromRkey: rkey, myDid, collaborators, onProgress: setProgress }),
+    // the new copy shows up on your profile, and the invite now counts as joined
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['projects', myDid] }),
+        queryClient.invalidateQueries({ queryKey: ['projectCopy', myDid] }),
+      ]),
+  })
+  return { accept, progress }
+}

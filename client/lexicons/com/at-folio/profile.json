@@ -1,0 +1,106 @@
+{
+  "lexicon": 1,
+  "id": "com.at-folio.profile",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A user's ATFolio portfolio profile.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["fullName"],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 256,
+            "maxGraphemes": 64,
+            "description": "The user's full name."
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 512,
+            "maxGraphemes": 128,
+            "description": "The user's current job title or professional role."
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 400,
+            "maxGraphemes": 100,
+            "description": "A short line shown large at the top of the profile."
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 400,
+            "maxGraphemes": 100,
+            "description": "A second short line shown under the headline."
+          },
+          "availability": {
+            "type": "string",
+            "maxLength": 256,
+            "maxGraphemes": 64,
+            "description": "Whether the user is open for work, e.g. \"Open for work\"."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000,
+            "maxGraphemes": 5000,
+            "description": "Free-form text introducing the user."
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 256,
+            "maxGraphemes": 64,
+            "description": "Where the user is based."
+          },
+          "openTo": {
+            "type": "string",
+            "maxLength": 512,
+            "maxGraphemes": 128,
+            "description": "What the user is open to, e.g. \"internships and collaborations\"."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "A public contact email address."
+          },
+          "links": {
+            "type": "array",
+            "maxLength": 6,
+            "items": { "type": "ref", "ref": "#link" },
+            "description": "Links to the user's other sites and profiles."
+          },
+          "workSubtitle": {
+            "type": "string",
+            "maxLength": 512,
+            "maxGraphemes": 128,
+            "description": "A line shown under the profile's list of projects."
+          },
+          "avatar": {
+            "type": "blob",
+            "accept": ["image/jpeg", "image/png", "image/webp"],
+            "maxSize": 1048576,
+            "description": "The user's profile picture, limited to 1 MB."
+          }
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": ["label", "url"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 128,
+          "maxGraphemes": 32,
+          "description": "What the link is, e.g. \"LinkedIn\"."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 512,
+          "description": "Where the link goes."
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from '@tanstack/react-router'
-import { useAuth } from '../auth/auth-context.ts'
-import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../auth/handle.ts'
+import { useAuth } from '../../auth/auth-context.ts'
+import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../../auth/handle.ts'
 
 export function LoginPage() {
   const auth = useAuth()
@@ -29,7 +29,7 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
-      <h1 className="text-2xl font-semibold">Sign in to OpenShowcase</h1>
+      <h1 className="text-2xl font-semibold">Sign in to ATFolio</h1>
       <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
         Use your Bluesky or other AT Protocol handle. You'll enter your password on your account's
         own sign-in page, not here.

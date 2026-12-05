@@ -6,7 +6,12 @@ import {
 } from '@tanstack/react-router'
 import { RootLayout } from './components/RootLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
-import { LoginPage } from './pages/LoginPage.tsx'
+import { InvitePage } from './pages/invite-page/InvitePage.tsx'
+import { LoginPage } from './pages/login-page/LoginPage.tsx'
+import { ProfilePage } from './pages/profile-page/ProfilePage.tsx'
+import { NewProjectPage } from './pages/project-page/NewProjectPage.tsx'
+import { ProjectPage } from './pages/project-page/ProjectPage.tsx'
+import { ReviewPage } from './pages/review-page/ReviewPage.tsx'
 
 const rootRoute = createRootRoute({ component: RootLayout })
 
@@ -22,7 +27,48 @@ const loginRoute = createRoute({
   component: LoginPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, loginRoute])
+const profileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile/$handle',
+  component: ProfilePage,
+})
+
+const projectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile/$handle/project/$pid',
+  component: ProjectPage,
+})
+
+// a fixed path wins over $pid, and rkeys are never "new"
+const newProjectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile/$handle/project/new',
+  component: NewProjectPage,
+})
+
+// compares your copy of a project ($pid) with a collaborator's ($did)
+const reviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile/$handle/project/$pid/review/$did',
+  component: ReviewPage,
+})
+
+// $did and $rkey point at the inviter's copy of the project
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invite/$did/$rkey',
+  component: InvitePage,
+})
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  loginRoute,
+  profileRoute,
+  projectRoute,
+  newProjectRoute,
+  inviteRoute,
+  reviewRoute,
+])
 
 /** Tests pass a memory history; the app uses the browser's history. */
 export function createAppRouter(history?: RouterHistory) {

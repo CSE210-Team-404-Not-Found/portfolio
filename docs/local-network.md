@@ -45,7 +45,9 @@ accounts.
 | 2584 | Bluesky AppView |
 
 Postgres and Redis run beside them for the AppView and are not exposed.
-`client/.env.docker` points the client at 2582 and 2583.
+`client/.env.docker` points the client at 2582, 2583 and 2584: sign-in and
+finding someone's PDS use the PLC directory, and profile pages look up
+names and handles on the AppView.
 
 ## Checking it
 
