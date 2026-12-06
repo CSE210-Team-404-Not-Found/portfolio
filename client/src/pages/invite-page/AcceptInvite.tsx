@@ -2,6 +2,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAcceptInvite } from '../../collaboration/useAcceptInvite.ts'
 import { useJoinedCollaborators } from '../../collaboration/useCollaborators.ts'
+import { Button } from '../../components/ui/Button.tsx'
+import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import type { Collaborator } from '../../lexicons/com/at-folio/project.ts'
 import { ProjectView } from '../project-page/ProjectPage.tsx'
 import { editErrorMessage, type ProjectContent } from '../project-page/useProject.ts'
@@ -69,11 +72,7 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle }: Acc
             />
           ))}
         </ul>
-        {joined.isPending && (
-          <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
-            Checking who else has joined…
-          </p>
-        )}
+        {joined.isPending && <LoadingStatus className="text-sm">Checking who else has joined…</LoadingStatus>}
 
         {accept.isPending && progress && (
           <label className="mt-6 block text-sm">
@@ -83,29 +82,19 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle }: Acc
         )}
 
         {accept.error && (
-          <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+          <ErrorMessage className="mt-4">
             {editErrorMessage(accept.error, "Couldn't copy the project. Check your connection and try again.")}
-          </p>
+          </ErrorMessage>
         )}
 
         <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={handleAccept}
-            disabled={joined.isPending || accept.isPending}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-          >
+          <Button variant="primary" onClick={handleAccept} disabled={joined.isPending || accept.isPending}>
             {accept.isPending ? 'Accepting…' : 'Accept'}
-          </button>
+          </Button>
           {/* declining writes nothing, the inviter keeps seeing you as pending until they remove you */}
-          <button
-            type="button"
-            onClick={() => void navigate({ to: '/' })}
-            disabled={accept.isPending}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
+          <Button variant="secondary" onClick={() => void navigate({ to: '/' })} disabled={accept.isPending}>
             Decline
-          </button>
+          </Button>
         </div>
       </section>
     </>

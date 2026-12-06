@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { Bold, Heading2, Heading3, ImageUp, Italic, Link as LinkIcon, List, ListOrdered } from 'lucide-react'
+import { Button } from '../../components/ui/Button.tsx'
+import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { DOCUMENT_CLASS, isYoutubeUrl, projectExtensions } from './editor/extensions.ts'
 import { LinkDialog } from './editor/LinkDialog.tsx'
 import { EditorError, insertMediaFile, MAX_IMAGE_SIZE } from './editor/media.ts'
@@ -25,9 +27,6 @@ const THUMBNAIL_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image
 // the padding and negative margin cancel out so the text sits where it does on the page
 const EDITABLE_CLASS =
   '-m-2 rounded-lg p-2 outline-1 outline-neutral-300 outline-dashed hover:outline-neutral-400 focus:outline-solid focus:outline-neutral-500 dark:outline-neutral-700 dark:hover:outline-neutral-600'
-const secondaryButtonClass =
-  'rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800'
-
 // the project page with its title, summary, thumbnail and description editable in place
 // limits follow Max's project lexicon
 export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDelete }: ProjectEditorProps) {
@@ -239,37 +238,29 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
 
           {/* save bar, stays at the bottom of the screen while editing */}
           <div className="sticky bottom-0 z-10 -mx-4 mt-10 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
-            {shownError && (
-              <p role="alert" className="mb-2 text-sm text-red-600 dark:text-red-400">
-                {shownError}
-              </p>
-            )}
+            {shownError && <ErrorMessage className="mb-2">{shownError}</ErrorMessage>}
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="submit"
-                disabled={saving || mediaBusy}
-                className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-              >
+              <Button type="submit" variant="primary" disabled={saving || mediaBusy}>
                 {saving ? 'Saving…' : initial ? 'Save changes' : 'Create project'}
-              </button>
-              <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+              </Button>
+              <Button variant="secondary" onClick={onCancel}>
                 Cancel
-              </button>
+              </Button>
               <p className="text-xs text-neutral-500">
                 Saves to your public AT Protocol account. Images 1 MB each (up to 5), audio and 3D
                 files 10 MB each.
               </p>
               {onDelete && (
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  className="ml-auto"
                   disabled={saving || mediaBusy}
                   onClick={() => {
                     if (window.confirm('Delete this project? This can’t be undone.')) onDelete()
                   }}
-                  className="ml-auto rounded-lg px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950"
                 >
                   Delete project
-                </button>
+                </Button>
               )}
             </div>
           </div>

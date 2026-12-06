@@ -1,4 +1,6 @@
 import { Link } from '@tanstack/react-router'
+import { buttonClass } from '../../components/ui/button-class.ts'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import type { Project } from '../../profile/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
 
@@ -35,11 +37,7 @@ export function SelectedWork({
           Selected work
         </h2>
         {isOwner && (
-          <Link
-            to="/profile/$handle/project/new"
-            params={{ handle }}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
+          <Link to="/profile/$handle/project/new" params={{ handle }} className={buttonClass('secondary')}>
             New project
           </Link>
         )}
@@ -69,11 +67,7 @@ function ProjectList({
     return <p className="mt-2 text-neutral-600 dark:text-neutral-400">Couldn't load projects.</p>
   }
   if (!projects) {
-    return (
-      <p role="status" className="mt-2 text-neutral-600 dark:text-neutral-400">
-        Loading projects…
-      </p>
-    )
+    return <LoadingStatus className="mt-2">Loading projects…</LoadingStatus>
   }
   if (projects.length === 0) {
     return <p className="mt-2 text-neutral-600 dark:text-neutral-400">No projects yet.</p>

@@ -1,6 +1,10 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { Button } from '../../components/ui/Button.tsx'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
+import { PageMessage } from '../../components/ui/PageMessage.tsx'
+import { PageShell } from '../../components/ui/PageShell.tsx'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
 import { CollaboratorUpdates } from './collaborators/CollaboratorUpdates.tsx'
@@ -32,17 +36,13 @@ export function ProjectPage() {
   function body() {
     // no account or no project with that rkey both end up here
     if (profile.error instanceof ProfileNotFoundError || project.data === null) {
-      return <h1 className="mt-4 text-3xl font-semibold">Project not found</h1>
+      return <PageMessage className="mt-4" title="Project not found" />
     }
     if (profile.error || project.isError) {
-      return <h1 className="mt-4 text-3xl font-semibold">Couldn't load this project</h1>
+      return <PageMessage className="mt-4" title="Couldn't load this project" />
     }
     if (!project.data) {
-      return (
-        <p role="status" className="mt-4 text-neutral-600 dark:text-neutral-400">
-          Loading project…
-        </p>
-      )
+      return <LoadingStatus className="mt-4">Loading project…</LoadingStatus>
     }
     if (editing && isOwner) {
       return (
@@ -79,7 +79,7 @@ export function ProjectPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <PageShell className="max-w-3xl py-10">
       <Link
         to="/profile/$handle"
         params={{ handle }}
@@ -88,7 +88,7 @@ export function ProjectPage() {
         ← Back to @{handle}
       </Link>
       {body()}
-    </main>
+    </PageShell>
   )
 }
 
@@ -115,13 +115,9 @@ export function ProjectView({
       summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}
       action={
         onEdit && (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="shrink-0 rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
+          <Button variant="secondary" className="shrink-0" onClick={onEdit}>
             Edit project
-          </button>
+          </Button>
         )
       }
     >
