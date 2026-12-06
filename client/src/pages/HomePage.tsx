@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { Link, Navigate } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
 
 function PortfolioLink({ className, children }: { className: string; children: ReactNode }) {
@@ -39,6 +39,13 @@ const featureCards = [
 ]
 
 export function HomePage() {
+  const auth = useAuth()
+
+  if (auth.status === 'signed-in') {
+    const handle = auth.session.handle === 'handle.invalid' ? auth.session.did : auth.session.handle
+    return <Navigate to="/profile/$handle" params={{ handle }} />
+  }
+
   return (
     <main className="flex-1 text-ink">
       <section className="isolate mx-auto w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] pt-[clamp(1rem,3vw,2rem)] lg:w-[80vw] lg:px-0">
