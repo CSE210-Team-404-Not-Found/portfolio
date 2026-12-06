@@ -234,10 +234,10 @@ export function HomePage() {
       </section>
 
       <section className="rounded-tl-[64px] border border-ink bg-warm-gray py-8 mt-8">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-end md:px-8">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-end md:px-8 mt-6 mb-6">
           <div>
             <p className="text-label uppercase text-taupe">Made by you. Owned by you.</p>
-            <h2 className="mt-4 text-heading font-bold tracking-[-0.04em]">Make a portfolio that's all yours.</h2>
+            <h2 className="mt-4 text-[2rem] font-bold tracking-[-0.04em]">Make a portfolio that's all yours.</h2>
             <p className="mt-3 text-body text-taupe">Your work deserves a place that's truly yours.</p>
           </div>
           <div className="text-right">
