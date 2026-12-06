@@ -23,7 +23,7 @@ export function Header() {
 
   return (
     <header className="border-b border-ink/0">
-      <div className="mx-auto flex h-12 w-full max-w-[90rem] items-center justify-between px-6 md:px-8">
+      <div className="mx-auto flex h-12 w-full items-center justify-between px-6 md:px-8 lg:w-[80vw] lg:px-0">
         <Link to="/" className="text-label font-bold tracking-[-0.02em]">
           ATFolio
         </Link>
