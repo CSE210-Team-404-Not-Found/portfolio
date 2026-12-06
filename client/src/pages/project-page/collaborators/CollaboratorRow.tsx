@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isInviteOld } from '../../../collaboration/collaboration-status.ts'
+import { Button } from '../../../components/ui/Button.tsx'
 import { useCollaborationStatus } from '../../../collaboration/useCollaborators.ts'
 import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
 import { useProfile } from '../../../profile/useProfile.ts'
@@ -14,9 +15,6 @@ type CollaboratorRowProps = {
   saving: boolean
   onRemove: () => void
 }
-
-const BUTTON_CLASS =
-  'rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800'
 
 // one person on your collaborator list, with whether they've joined
 export function CollaboratorRow({ collaborator, myDid, projectId, inviteUrl, saving, onRemove }: CollaboratorRowProps) {
@@ -46,23 +44,17 @@ export function CollaboratorRow({ collaborator, myDid, projectId, inviteUrl, sav
       </div>
       <div className="flex shrink-0 gap-2">
         {status.data === 'pending' && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => void navigator.clipboard.writeText(inviteUrl).then(() => setCopied(true))}
-            className={BUTTON_CLASS}
           >
             {copied ? 'Copied' : 'Copy invite link'}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={saving}
-          aria-label={`Remove ${name}`}
-          className={BUTTON_CLASS}
-        >
+        <Button variant="secondary" size="sm" onClick={onRemove} disabled={saving} aria-label={`Remove ${name}`}>
           Remove
-        </button>
+        </Button>
       </div>
     </li>
   )

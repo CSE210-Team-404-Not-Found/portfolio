@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
 import { useSaveCollaborators } from '../../../collaboration/useCollaborators.ts'
+import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
 import { editErrorMessage } from '../useProject.ts'
 import { AddCollaborator } from './AddCollaborator.tsx'
 import { CollaboratorRow } from './CollaboratorRow.tsx'
@@ -68,9 +69,9 @@ export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: 
       />
 
       {save.error && (
-        <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+        <ErrorMessage className="mt-4">
           {editErrorMessage(save.error, "Couldn't update your collaborators. Check your connection and try again.")}
-        </p>
+        </ErrorMessage>
       )}
     </section>
   )

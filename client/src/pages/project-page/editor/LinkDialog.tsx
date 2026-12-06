@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { getMarkRange, type Editor } from '@tiptap/core'
-import { EditorDialog } from './EditorDialog.tsx'
-
-const inputClass =
-  'mt-1 w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700'
-const secondaryButtonClass =
-  'rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800'
+import { Button } from '../../../components/ui/Button.tsx'
+import { Dialog } from '../../../components/ui/Dialog.tsx'
+import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
+import { TextField } from '../../../components/ui/TextField.tsx'
 
 export function LinkDialog({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   // with the cursor inside a link the whole link gets edited, otherwise just the selection
@@ -46,33 +44,23 @@ export function LinkDialog({ editor, onClose }: { editor: Editor; onClose: () =>
   }
 
   return (
-    <EditorDialog title={hasLink ? 'Edit link' : 'Add link'} onClose={onClose}>
+    <Dialog title={hasLink ? 'Edit link' : 'Add link'} onClose={onClose}>
       <form onSubmit={apply} className="space-y-4">
-        <label className="block">
-          <span className="text-sm font-medium">Text</span>
-          <input
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="Text to display"
-            className={inputClass}
-          />
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Link URL</span>
-          <input
-            data-dialog-autofocus
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://example.com"
-            aria-invalid={Boolean(error)}
-            className={inputClass}
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        <TextField
+          label="Text"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="Text to display"
+        />
+        <TextField
+          label="Link URL"
+          data-dialog-autofocus
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="https://example.com"
+          aria-invalid={Boolean(error)}
+        />
+        {error && <ErrorMessage>{error}</ErrorMessage>}
         <footer className="flex justify-end gap-2">
           {hasLink && (
             <button
@@ -86,18 +74,14 @@ export function LinkDialog({ editor, onClose }: { editor: Editor; onClose: () =>
               Remove link
             </button>
           )}
-          <button type="button" onClick={onClose} className={secondaryButtonClass}>
+          <Button variant="secondary" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={!url.trim()}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-          >
+          </Button>
+          <Button type="submit" variant="primary" disabled={!url.trim()}>
             Apply link
-          </button>
+          </Button>
         </footer>
       </form>
-    </EditorDialog>
+    </Dialog>
   )
 }
