@@ -1,10 +1,8 @@
 import type { DidString } from '@atproto/lex'
 import { useQuery } from '@tanstack/react-query'
+import { APPVIEW_URL } from '../atproto/appview.ts'
 import { queryKeys } from '../query/keys.ts'
 
-// bluesky's appview knows everyone's profile and handle
-// `.env.docker` points this at the local network's appview instead
-export const APPVIEW_URL: string = import.meta.env.VITE_APPVIEW_URL ?? 'https://public.api.bsky.app'
 const GET_PROFILE_URL = `${APPVIEW_URL}/xrpc/app.bsky.actor.getProfile`
 
 export type Profile = {

@@ -3,8 +3,8 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { rkeyOf } from '../atproto/records.ts'
 import projectLexicon from '../lexicons/com/at-folio/project.ts'
 import { queryKeys } from '../query/keys.ts'
-import { getBlobUrl } from './blob-url.ts'
-import { getPdsUrl } from './resolve-pds.ts'
+import { getBlobUrl } from '../atproto/blob-url.ts'
+import { getPdsUrl } from '../atproto/resolve-pds.ts'
 
 // what the project cards show
 export type Project = {

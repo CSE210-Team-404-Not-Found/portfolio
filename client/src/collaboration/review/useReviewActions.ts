@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { updateRecord } from '../../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount } from '../../lexicons/com/at-folio/project.ts'
-import { signedInClient } from '../../profile/pds-client.ts'
+import { signedInClient } from '../../atproto/pds-client.ts'
 import { queryKeys } from '../../query/keys.ts'
 import { copyProject, type CopyProgress } from '../copy-project.ts'
 

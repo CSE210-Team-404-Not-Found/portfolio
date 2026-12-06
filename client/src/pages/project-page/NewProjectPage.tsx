@@ -5,7 +5,7 @@ import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
 import { useProfile } from '../../profile/useProfile.ts'
 import { ProjectEditor } from './ProjectEditor.tsx'
-import { editErrorMessage, useSaveProject } from './useProject.ts'
+import { editErrorMessage, useSaveProject } from '../../projects/useProject.ts'
 
 // /profile/:handle/project/new
 // only works on your own profile

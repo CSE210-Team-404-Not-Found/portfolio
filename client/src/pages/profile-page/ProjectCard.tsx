@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import type { Project } from '../../profile/useProjects.ts'
+import type { Project } from '../../projects/useProjects.ts'
 
 type ProjectCardProps = {
   handle: string

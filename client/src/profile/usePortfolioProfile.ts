@@ -3,8 +3,8 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { getRecordIfExists } from '../atproto/records.ts'
 import profileLexicon, { type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
 import { queryKeys } from '../query/keys.ts'
-import { getBlobUrl } from './blob-url.ts'
-import { getPdsUrl } from './resolve-pds.ts'
+import { getBlobUrl } from '../atproto/blob-url.ts'
+import { getPdsUrl } from '../atproto/resolve-pds.ts'
 
 // a link as the page and the edit form use it
 export type ProfileLink = { label: string; url: string }

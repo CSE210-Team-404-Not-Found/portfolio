@@ -5,13 +5,12 @@ import { LoadingStatus } from '../../../components/ui/LoadingStatus.tsx'
 import {
   EditorError,
   ensureModelViewer,
-  insertMediaFile,
-  insertMediaNode,
   MAX_MEDIA_SIZE,
   readDataUrl,
   validateMedia,
   walkDocument,
-} from './media.ts'
+} from '../../../projects/media.ts'
+import { insertMediaFile, insertMediaNode } from './insert-media.ts'
 import { VideoDialog } from './VideoDialog.tsx'
 
 type MediaControlsProps = {

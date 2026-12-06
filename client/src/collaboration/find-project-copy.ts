@@ -1,7 +1,7 @@
 import { Client, type DidString } from '@atproto/lex'
 import { rkeyOf } from '../atproto/records.ts'
 import projectLexicon, { type Main as ProjectRecord } from '../lexicons/com/at-folio/project.ts'
-import { getPdsUrl } from '../profile/resolve-pds.ts'
+import { getPdsUrl } from '../atproto/resolve-pds.ts'
 
 /** Someone's copy of a project: the record, and its rkey for linking to it. */
 export type ProjectCopy = {

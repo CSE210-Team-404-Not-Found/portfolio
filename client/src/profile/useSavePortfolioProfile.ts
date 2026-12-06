@@ -2,9 +2,9 @@ import type { DidString } from '@atproto/lex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRecordIfExists } from '../atproto/records.ts'
 import profileLexicon, { type Link, type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
-import type { ProfileFields } from '../pages/profile-page/EditProfileForm.tsx'
+import type { ProfileFields } from './profile-fields.ts'
 import { queryKeys } from '../query/keys.ts'
-import { signedInClient } from './pds-client.ts'
+import { signedInClient } from '../atproto/pds-client.ts'
 
 // fullName is left out since it's required and always set
 const OPTIONAL_TEXT_FIELDS = [

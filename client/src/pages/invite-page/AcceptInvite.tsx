@@ -8,7 +8,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import type { Collaborator } from '../../lexicons/com/at-folio/project.ts'
 import { ProjectView } from '../project-page/ProjectView.tsx'
-import { editErrorMessage, type ProjectContent } from '../project-page/useProject.ts'
+import { editErrorMessage, type ProjectContent } from '../../projects/useProject.ts'
 import { CollaboratorCheckbox } from './CollaboratorCheckbox.tsx'
 
 type AcceptInviteProps = {

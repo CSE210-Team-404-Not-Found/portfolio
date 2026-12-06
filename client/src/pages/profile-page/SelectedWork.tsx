@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { buttonClass } from '../../components/ui/button-class.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
-import type { Project } from '../../profile/useProjects.ts'
+import type { Project } from '../../projects/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
 
 type SelectedWorkProps = {

@@ -2,22 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button.tsx'
 import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { Input, TextAreaField, TextField } from '../../components/ui/TextField.tsx'
+import type { ProfileFields } from '../../profile/profile-fields.ts'
 import type { ProfileLink } from '../../profile/usePortfolioProfile.ts'
-
-// what the form lets you change
-export type ProfileFields = {
-  fullName: string
-  jobTitle: string
-  headline: string
-  tagline: string
-  availability: string
-  description: string
-  location: string
-  openTo: string
-  email: string
-  links: ProfileLink[]
-  workSubtitle: string
-}
 
 type TextKey = Exclude<keyof ProfileFields, 'links'>
 

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
 import { useJoinedCollaborators } from '../../collaboration/useCollaborators.ts'
 import { useProfile } from '../../profile/useProfile.ts'
-import type { ProjectContent } from './useProject.ts'
+import type { ProjectContent } from '../../projects/useProject.ts'
 
 // "with @carol, @dave" under the title: only people who list the owner back, so nobody can claim credit alone
 export function ProjectCredit({ ownerDid, project }: { ownerDid: DidString; project: ProjectContent }) {

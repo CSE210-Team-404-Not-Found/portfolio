@@ -260,7 +260,7 @@ the Collaborators section. Tests that look up a collaborator by name use
   `[Image: Map]`, so adding or removing media counts as a change. Media URLs are left
   out, since each copy points at its own owner's PDS.
 - **Thumbnails** are compared by the `cid` in their URL. This depends on the URL format
-  in `profile/blob-url.ts`.
+  in `atproto/blob-url.ts`.
 - **Keep mine** writes only the merged `edits`. Your content is unchanged.
 
 ## Behaviour that's easy to mistake for a bug

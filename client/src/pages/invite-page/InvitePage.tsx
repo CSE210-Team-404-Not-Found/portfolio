@@ -5,7 +5,7 @@ import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
 import { useProfile } from '../../profile/useProfile.ts'
-import { useProject } from '../project-page/useProject.ts'
+import { useProject } from '../../projects/useProject.ts'
 import { AcceptInvite } from './AcceptInvite.tsx'
 
 // /invite/:did/:rkey
