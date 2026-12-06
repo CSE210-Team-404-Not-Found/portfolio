@@ -29,7 +29,8 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 ## TanStack Query
 
 - All server data goes through TanStack Query — don't fetch in `useEffect` or copy query data into `useState`.
-- Keep query keys consistent and colocated with their query functions.
+- Query keys come from `src/query/keys.ts`; add new ones there so the hooks that load data and the mutations that refresh it stay in step. The client's defaults, such as the stale time, are in `src/query/client.ts`.
+- A query that can't run yet (say, before a DID is known) uses `skipToken` as its `queryFn` instead of `enabled: false`, so the loader itself takes definite arguments.
 - Invalidate or update the cache after mutations instead of manually refetching.
 
 ## TanStack Router

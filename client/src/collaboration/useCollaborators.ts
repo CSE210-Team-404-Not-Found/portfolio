@@ -1,6 +1,7 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
 import { signedInClient } from '../profile/pds-client.ts'
+import { queryKeys } from '../query/keys.ts'
 import { getCollaborationStatus } from './collaboration-status.ts'
 import { compareEditCounts, type EditComparison } from './edit-counts.ts'
 import { findProjectCopy } from './find-project-copy.ts'
@@ -10,13 +11,11 @@ import { findProjectCopy } from './find-project-copy.ts'
  * Every hook below shares it, so each collaborator's copy is only downloaded once.
  */
 function projectCopyQuery(did: string | undefined, projectId: string | undefined) {
-  return {
-    queryKey: ['projectCopy', did, projectId],
-    queryFn: () => findProjectCopy(did!, projectId!),
+  return queryOptions({
+    queryKey: queryKeys.projectCopy.one(did, projectId),
     // projects made before collaboration have no projectId until they're saved
-    enabled: !!did && !!projectId,
-    staleTime: 5 * 60 * 1000,
-  }
+    queryFn: did && projectId ? () => findProjectCopy(did, projectId) : skipToken,
+  })
 }
 
 /** Finds someone's copy of a project, or null if they don't have one. */
@@ -93,6 +92,6 @@ export function useSaveCollaborators(did: string, rkey: string) {
   return useMutation({
     mutationFn: (collaborators: Collaborator[]) => saveCollaborators(did, rkey, collaborators),
     // load the project again so the page shows the new list
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['project', did, rkey] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.project.one(did, rkey) }),
   })
 }

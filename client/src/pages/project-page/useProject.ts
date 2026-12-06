@@ -1,11 +1,12 @@
 import { Client, getBlobCidString, isTidString, type DidString } from '@atproto/lex'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { JSONContent } from '@tiptap/core'
 import projectLexicon, { type Collaborator, type EditCount, type Main as ProjectRecord } from '../../lexicons/com/at-folio/project.ts'
 import { getBlobUrl } from '../../profile/blob-url.ts'
 import { isNotAllowed, isRecordNotFound, signedInClient } from '../../profile/pds-client.ts'
 import { getPdsUrl } from '../../profile/resolve-pds.ts'
 import { incrementEditCount } from '../../collaboration/edit-counts.ts'
+import { queryKeys } from '../../query/keys.ts'
 import {
   EditorError,
   hasModel,
@@ -43,44 +44,44 @@ export type ProjectDraft = {
 const EMPTY_DOCUMENT: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] }
 
 /** Loads one project with its description. Gives back null if it doesn't exist. */
+async function loadProject(did: string, rkey: string): Promise<ProjectContent | null> {
+  // project ids are always tids so anything else can't be one
+  if (!isTidString(rkey)) return null
+  const pdsUrl = await getPdsUrl(did)
+  const client = new Client(pdsUrl)
+  let record: ProjectRecord
+  try {
+    record = (await client.get(projectLexicon, { repo: did as DidString, rkey })).value
+  } catch (error) {
+    if (isRecordNotFound(error)) return null
+    throw error
+  }
+
+  let document = EMPTY_DOCUMENT
+  // the json is the source of truth, the html is only for other apps
+  if (record.tiptapJson) {
+    const blob = await client.getBlob(did as DidString, getBlobCidString(record.tiptapJson))
+    const saved = JSON.parse(new TextDecoder().decode(blob.body))
+    document = hydrateDocument(saved, did, pdsUrl, record.media ?? [])
+  }
+  if (hasModel(document)) await import('@google/model-viewer')
+
+  return {
+    title: record.title,
+    summary: record.summary,
+    document,
+    thumbnailUrl: record.thumbnail && getBlobUrl(pdsUrl, did, record.thumbnail),
+    projectId: record.projectId,
+    collaborators: record.collaborators ?? [],
+    edits: record.edits ?? [],
+  }
+}
+
+/** One project with its description, or null if it doesn't exist. Waits for the did, which comes from their Bluesky profile. */
 export function useProject(did: string | undefined, rkey: string) {
   return useQuery({
-    queryKey: ['project', did, rkey],
-    queryFn: async (): Promise<ProjectContent | null> => {
-      // project ids are always tids so anything else can't be one
-      if (!isTidString(rkey)) return null
-      const pdsUrl = await getPdsUrl(did!)
-      const client = new Client(pdsUrl)
-      let record: ProjectRecord
-      try {
-        record = (await client.get(projectLexicon, { repo: did as DidString, rkey })).value
-      } catch (error) {
-        if (isRecordNotFound(error)) return null
-        throw error
-      }
-
-      let document = EMPTY_DOCUMENT
-      // the json is the source of truth, the html is only for other apps
-      if (record.tiptapJson) {
-        const blob = await client.getBlob(did as DidString, getBlobCidString(record.tiptapJson))
-        const saved = JSON.parse(new TextDecoder().decode(blob.body))
-        document = hydrateDocument(saved, did!, pdsUrl, record.media ?? [])
-      }
-      if (hasModel(document)) await import('@google/model-viewer')
-
-      return {
-        title: record.title,
-        summary: record.summary,
-        document,
-        thumbnailUrl: record.thumbnail && getBlobUrl(pdsUrl, did!, record.thumbnail),
-        projectId: record.projectId,
-        collaborators: record.collaborators ?? [],
-        edits: record.edits ?? [],
-      }
-    },
-    // the did comes from their bluesky profile so wait until that has loaded
-    enabled: !!did,
-    staleTime: 5 * 60 * 1000,
+    queryKey: queryKeys.project.one(did, rkey),
+    queryFn: did ? () => loadProject(did, rkey) : skipToken,
   })
 }
 
@@ -138,31 +139,31 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
 }
 
 /** Saves a project to the signed in user's PDS. Leave out the rkey to create one. */
-export function useSaveProject(did: string | undefined, rkey?: string) {
+export function useSaveProject(did: string, rkey?: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (draft: ProjectDraft) => saveProject(did!, rkey, draft),
+    mutationFn: (draft: ProjectDraft) => saveProject(did, rkey, draft),
     // load them again so the pages show what was just saved
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['projects', did] }),
-        queryClient.invalidateQueries({ queryKey: ['project', did] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects(did) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.project.all(did) }),
       ])
     },
   })
 }
 
 /** Deletes one of the signed in user's projects. */
-export function useDeleteProject(did: string | undefined, rkey: string) {
+export function useDeleteProject(did: string, rkey: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async () => {
-      const client = await signedInClient(did!)
+      const client = await signedInClient(did)
       await client.delete(projectLexicon, { rkey })
     },
     onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: ['project', did, rkey] })
-      await queryClient.invalidateQueries({ queryKey: ['projects', did] })
+      queryClient.removeQueries({ queryKey: queryKeys.project.one(did, rkey) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.projects(did) })
     },
   })
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import profileLexicon, { type Link, type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
 import type { ProfileFields } from '../pages/profile-page/EditProfileForm.tsx'
+import { queryKeys } from '../query/keys.ts'
 import { isRecordNotFound, signedInClient } from './pds-client.ts'
 
 // fullName is left out since it's required and always set
@@ -47,11 +48,11 @@ async function savePortfolioProfile(did: string, fields: ProfileFields) {
 }
 
 /** Saves the signed in user's portfolio profile to their PDS. */
-export function useSavePortfolioProfile(did: string | undefined) {
+export function useSavePortfolioProfile(did: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (fields: ProfileFields) => savePortfolioProfile(did!, fields),
+    mutationFn: (fields: ProfileFields) => savePortfolioProfile(did, fields),
     // load it again so the page shows what was just saved
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['portfolioProfile', did] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.portfolioProfile(did) }),
   })
 }

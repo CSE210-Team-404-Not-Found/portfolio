@@ -41,7 +41,8 @@ export function ProjectPage() {
     if (profile.error || project.isError) {
       return <PageMessage className="mt-4" title="Couldn't load this project" />
     }
-    if (!project.data) {
+    // the did comes with the profile, so until then the project can't have loaded either
+    if (!did || !project.data) {
       return <LoadingStatus className="mt-4">Loading project…</LoadingStatus>
     }
     if (editing && isOwner) {
@@ -58,7 +59,7 @@ export function ProjectPage() {
     return (
       <>
         <ProjectView
-          ownerDid={did!}
+          ownerDid={did}
           project={project.data}
           onEdit={isOwner ? () => setEditing(true) : undefined}
         />
@@ -66,12 +67,12 @@ export function ProjectPage() {
         {isOwner && (
           <>
             <CollaboratorsSection
-              myDid={did!}
+              myDid={did}
               rkey={pid}
               projectId={project.data.projectId}
               collaborators={project.data.collaborators}
             />
-            <CollaboratorUpdates myDid={did!} handle={handle} rkey={pid} project={project.data} />
+            <CollaboratorUpdates myDid={did} handle={handle} rkey={pid} project={project.data} />
           </>
         )}
       </>
@@ -134,7 +135,7 @@ function EditProject({
   project,
   onDone,
 }: {
-  did?: string
+  did: string
   rkey: string
   handle: string
   project: ProjectContent
