@@ -206,7 +206,7 @@ Used by accepting an invite (creates a new record) and by taking changes
 - **Taking changes replaces your whole content.** It doesn't merge field by field.
   The diff on the review page is only for display.
 
-`uploadDocument` in `pages/project-page/editor/media.ts` is shared by saving and
+`uploadDocument` in `projects/media.ts` is shared by saving and
 copying. When saving, it runs before the thumbnail upload, so a description that's too
 large fails before anything else is uploaded.
 
