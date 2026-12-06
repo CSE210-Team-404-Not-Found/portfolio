@@ -250,8 +250,8 @@ the Collaborators section. Tests that look up a collaborator by name use
 - **Where it runs:** only on your own project page, while not editing. It isn't on
   your profile page yet. Add it there if the check turns out fast enough.
 - **Whose changes are considered:** only **joined** collaborators.
-- **The popup** reuses `EditorDialog`. Closing it is component state, so it comes back
-  after a reload.
+- **The popup** reuses the shared `Dialog` from `client/src/components/ui/`. Closing it
+  is component state, so it comes back after a reload.
 - **The review page refuses** anyone you don't list, or who doesn't list you back.
 - **What the diff compares:** `documentToText` turns a description into plain text,
   one block per paragraph. Formatting is dropped, and media becomes labels like
