@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
@@ -79,7 +79,7 @@ describe('LoginPage', () => {
 
     expect(signIn).toHaveBeenCalledWith('maya.bsky.social', expect.any(Function))
     expect(await screen.findByText('@maya.bsky.social')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile/maya.bsky.social'))
   })
 
   it('rejects a handle without a domain before contacting anyone', async () => {
@@ -147,11 +147,19 @@ describe('LoginPage', () => {
     )
   })
 
-  it('redirects to the home page when already signed in', async () => {
+  it("redirects to the signed-in user's profile", async () => {
     const router = renderApp({ initial: { status: 'signed-in', session: MAYA } })
 
     expect(await screen.findByText('@maya.bsky.social')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile/maya.bsky.social'))
+  })
+})
+
+describe('HomePage', () => {
+  it('redirects signed-in visitors to their profile', async () => {
+    const router = renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile/maya.bsky.social'))
   })
 })
 
@@ -187,7 +195,7 @@ describe('Header', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
 
     expect(signOut).toHaveBeenCalled()
-    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Log in with Bluesky/ })).toBeInTheDocument()
   })
 
   it('says it is signing you in while finishing the sign-in redirect', async () => {
@@ -243,5 +251,15 @@ describe('Header', () => {
 
     const link = await screen.findByRole('link', { name: /Your account/ })
     expect(link).toHaveAttribute('href', '/profile/did%3Aplc%3Atest')
+  })
+
+  it('links the create buttons to sign-in when signed out', async () => {
+    renderApp({}, '/')
+
+    const portfolioLinks = await screen.findAllByRole('link', { name: /Create your portfolio/i })
+    expect(portfolioLinks).toHaveLength(2)
+    for (const portfolioLink of portfolioLinks) {
+      expect(portfolioLink).toHaveAttribute('href', '/login')
+    }
   })
 })
