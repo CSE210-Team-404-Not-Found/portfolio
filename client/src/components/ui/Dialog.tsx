@@ -2,9 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
-// a modal for the link and video forms
-// escape or clicking outside closes it
-export function EditorDialog({
+// a modal with a title and a close button; escape and clicking outside close it too
+export function Dialog({
   title,
   onClose,
   children,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Editor, JSONContent } from '@tiptap/core'
 import { Box, Download, FileUp, ImagePlus, Mic, Square, Video } from 'lucide-react'
+import { LoadingStatus } from '../../../components/ui/LoadingStatus.tsx'
 import {
   EditorError,
   hasModel,
@@ -270,9 +271,9 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
       </div>
       {videoDialogOpen && <VideoDialog editor={editor} onClose={() => setVideoDialogOpen(false)} />}
       {busy && (
-        <p role="status" className="basis-full px-2 pb-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <LoadingStatus className="basis-full px-2 pb-1 text-sm">
           {recording ? 'Recording… Stop when you’re done (maximum 2 minutes).' : 'Preparing media…'}
-        </p>
+        </LoadingStatus>
       )}
     </>
   )
