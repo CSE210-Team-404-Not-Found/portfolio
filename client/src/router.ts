@@ -36,21 +36,21 @@ const profileRoute = createRoute({
 
 const projectRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/profile/$handle/project/$pid',
+  path: '/profile/$handle/project/$rkey',
   component: ProjectPage,
 })
 
-// a fixed path wins over $pid, and rkeys are never "new"
+// a fixed path wins over $rkey, and rkeys are never "new"
 const newProjectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/profile/$handle/project/new',
   component: NewProjectPage,
 })
 
-// compares your copy of a project ($pid) with a collaborator's ($did)
+// compares your copy of a project ($rkey) with a collaborator's ($did)
 const reviewRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/profile/$handle/project/$pid/review/$did',
+  path: '/profile/$handle/project/$rkey/review/$did',
   // a $did that isn't a did doesn't match, so the url is a not-found page
   params: { parse: ({ did, ...rest }) => (isDidString(did) ? { ...rest, did } : false) },
   component: ReviewPage,

@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link, Navigate } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
+import { handleOrDid } from '../auth/handle.ts'
 
 function PortfolioLink({ className, children }: { className: string; children: ReactNode }) {
   const auth = useAuth()
@@ -14,7 +15,7 @@ function PortfolioLink({ className, children }: { className: string; children: R
     )
   }
 
-  const handle = auth.session.handle === 'handle.invalid' ? auth.session.did : auth.session.handle
+  const handle = handleOrDid(auth.session)
 
   return (
     <Link to="/profile/$handle" params={{ handle }} className={className}>
@@ -42,7 +43,7 @@ export function HomePage() {
   const auth = useAuth()
 
   if (auth.status === 'signed-in') {
-    const handle = auth.session.handle === 'handle.invalid' ? auth.session.did : auth.session.handle
+    const handle = handleOrDid(auth.session)
     return <Navigate to="/profile/$handle" params={{ handle }} />
   }
 

@@ -29,7 +29,7 @@ export function ReviewActions(props: ReviewActionsProps) {
   const mergedEdits = mergeEditCounts(mine.edits, theirs.edits)
 
   function backToProject() {
-    void navigate({ to: '/profile/$handle/project/$pid', params: { handle: myHandle, pid: myRkey } })
+    void navigate({ to: '/profile/$handle/project/$rkey', params: { handle: myHandle, rkey: myRkey } })
   }
 
   function takeTheirs() {

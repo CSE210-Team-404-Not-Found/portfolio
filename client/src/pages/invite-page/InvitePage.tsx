@@ -54,8 +54,8 @@ export function InvitePage() {
       return (
         <PageMessage title="You've already joined this project">
           <Link
-            to="/profile/$handle/project/$pid"
-            params={{ handle: auth.session.handle, pid: myCopy.data.rkey }}
+            to="/profile/$handle/project/$rkey"
+            params={{ handle: auth.session.handle, rkey: myCopy.data.rkey }}
             className="font-medium underline underline-offset-4"
           >
             Open your copy

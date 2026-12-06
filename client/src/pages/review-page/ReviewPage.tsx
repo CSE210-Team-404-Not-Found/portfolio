@@ -13,14 +13,14 @@ import { useProject } from '../../projects/useProject.ts'
 import { ReviewActions } from './ReviewActions.tsx'
 import { VersionDiffView } from './VersionDiffView.tsx'
 
-// /profile/:handle/project/:pid/review/:did
-// compares your copy (:pid) with a collaborator's copy (:did) and lets you take their changes
+// /profile/:handle/project/:rkey/review/:did
+// compares your copy (:rkey) with a collaborator's copy (:did) and lets you take their changes
 export function ReviewPage() {
-  const { handle, pid, did: theirDid } = useParams({ from: '/profile/$handle/project/$pid/review/$did' })
+  const { handle, rkey: myRkey, did: theirDid } = useParams({ from: '/profile/$handle/project/$rkey/review/$did' })
   const auth = useAuth()
   const profile = useProfile(handle)
   const myDid = profile.data?.did
-  const mine = useProject(myDid, pid)
+  const mine = useProject(myDid, myRkey)
   // their copy is found by the shared projectId, then loaded like any project
   const theirCopy = useProjectCopy(theirDid, mine.data?.projectId)
   const theirs = useProject(theirCopy.data ? theirDid : undefined, theirCopy.data?.rkey ?? '')
@@ -67,7 +67,7 @@ export function ReviewPage() {
         <ReviewActions
           myDid={auth.session.did}
           myHandle={handle}
-          myRkey={pid}
+          myRkey={myRkey}
           mine={mine.data}
           theirDid={theirDid}
           theirRkey={theirCopy.data!.rkey}
@@ -81,8 +81,8 @@ export function ReviewPage() {
   return (
     <PageShell className="max-w-3xl py-10">
       <Link
-        to="/profile/$handle/project/$pid"
-        params={{ handle, pid }}
+        to="/profile/$handle/project/$rkey"
+        params={{ handle, rkey: myRkey }}
         className="text-sm underline-offset-4 hover:underline"
       >
         ← Back to the project
