@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.5.0...client-v0.5.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **client:** keep the pages light until there's a dark theme ([#73](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/73)) ([271d004](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/271d00446a025295f85e957e352c258385b653f3))
+
 ## [0.5.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.4.0...client-v0.5.0) (2026-12-06)
 
 
