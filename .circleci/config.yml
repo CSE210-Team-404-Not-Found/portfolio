@@ -68,7 +68,7 @@ jobs:
             nvm alias default 24
       - restore_cache:
           keys:
-            - network-image-v1-{{ checksum "docker/atproto/Dockerfile" }}
+            - network-image-v1-{{ checksum "docker/atproto/Dockerfile" }}-{{ checksum "docker/atproto/start.mjs" }}
       - run:
           name: Load the cached network image, or build it
           command: |
@@ -79,7 +79,7 @@ jobs:
               docker save --output ~/network-image.tar portfolio-atproto
             fi
       - save_cache:
-          key: network-image-v1-{{ checksum "docker/atproto/Dockerfile" }}
+          key: network-image-v1-{{ checksum "docker/atproto/Dockerfile" }}-{{ checksum "docker/atproto/start.mjs" }}
           paths:
             - ~/network-image.tar
       - run:

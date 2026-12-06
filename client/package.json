@@ -10,7 +10,7 @@
     "build": "npm run lex:build && tsc -b && vite build",
     "lint": "eslint .",
     "test": "npm run lex:build && vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run lex:build && playwright test",
     "coverage": "npm run lex:build && vitest run --coverage",
     "preview": "vite preview",
     "deploy": "wrangler deploy"

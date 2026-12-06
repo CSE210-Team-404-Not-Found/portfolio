@@ -37,14 +37,17 @@ npx playwright test --headed        # watch the browser
 npx playwright test --ui            # Playwright's UI, with time travel
 ```
 
-`npm run test:e2e` does three things. `e2e/network.ts` starts the network from
-`compose.yaml` with Testcontainers and waits until the accounts are seeded.
-Playwright starts the client as `npm run dev:docker` does, on
-http://127.0.0.1:5173 (127.0.0.1 rather than localhost, because the loopback
-OAuth client only works there). The tests run, and the network is removed.
-Ports 2581 to 2584 and 5173 have to be free, so stop a `docker compose up`
-first. A dev server already on 5173 is reused outside CI, so make sure it is
-`npm run dev:docker` and not `npm run dev`, which points at the real network.
+Nothing has to be stopped first. `e2e/network.ts` picks free ports, starts
+the network from `compose.yaml` on them with Testcontainers and waits until
+the accounts are seeded, then starts the client the way `npm run dev:docker`
+does, on a free port of its own and pointed at that network. A
+`docker compose up` and a dev server on 5173 keep running beside them. The
+tests take the addresses from the environment, and the teardown removes the
+network and stops the client. The client is served on 127.0.0.1 rather than
+localhost because the loopback OAuth client only works there.
+
+`npx playwright test …` skips the `npm run lex:build` that `npm run test:e2e`
+runs first; run it once if `src/lexicons/` is missing.
 
 A failed test leaves a trace in `client/test-results/`;
 `npx playwright show-trace <file>` opens it. CircleCI stores the same folder
@@ -83,8 +86,8 @@ on new code.
 
 The `e2e` job runs on `main` and on pull requests, on a machine executor
 because the network and the browser need Docker and a display stack. It
-caches the network image by the Dockerfile's checksum and Playwright's
-browser by the lockfile's, runs `npm run test:e2e`, and hands
+caches the network image by the checksum of its Dockerfile and start
+script, and Playwright's browser by the lockfile's, runs `npm run test:e2e`, and hands
 `coverage-e2e/lcov.info` to the `analyze` job, which adds the unit tests'
 coverage and runs the Sonar scan. A failing end-to-end test blocks the
 analysis too.
