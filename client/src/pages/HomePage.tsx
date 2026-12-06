@@ -55,7 +55,7 @@ export function HomePage() {
           <span className="text-label text-taupe">Yours by design. Powered by AT Protocol.</span>
         </div>
 
-        <div className="rounded-[18px] border-3 border-ink bg-surface px-5 py-5 md:px-7">
+        <div className="rounded-[18px] border-3 border-ink bg-surface px-5 py-5 md:px-7 mt-16">
           <div className="-mx-5 -mt-5 flex items-center justify-between rounded-t-[17px] border-b border-warm-gray bg-warm-gray px-4 py-2 text-[7px] text-taupe md:-mx-7">
             <span>↗ johndoe.bsky.social / portfolio</span>
             <span>YOUR PROJECTS, IN ALL MEDIAS</span>
