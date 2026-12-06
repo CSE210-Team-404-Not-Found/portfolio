@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useCollaboratorUpdates, type CollaboratorUpdate } from '../../../collaboration/useCollaborators.ts'
 import { buttonClass } from '../../../components/ui/button-class.ts'
 import { Dialog } from '../../../components/ui/Dialog.tsx'
-import { useProfile } from '../../../profile/useProfile.ts'
+import { useHandleLabel } from '../../../profile/useHandleLabel.ts'
 import type { ProjectContent } from '../useProject.ts'
 
 type CollaboratorUpdatesProps = {
@@ -37,8 +37,7 @@ export function CollaboratorUpdates({ myDid, handle, rkey, project }: Collaborat
 }
 
 function UpdateRow({ update, handle, rkey }: { update: CollaboratorUpdate; handle: string; rkey: string }) {
-  const theirHandle = useProfile(update.did).data?.handle
-  const name = theirHandle ? `@${theirHandle}` : update.did
+  const name = useHandleLabel(update.did)
   return (
     <li className="flex items-center justify-between gap-4 py-2">
       <div className="min-w-0">

@@ -2,10 +2,8 @@ import type { DidString } from '@atproto/lex'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
+import { INVALID_HANDLE } from '../auth/handle.ts'
 import { useProfile } from '../profile/useProfile.ts'
-
-/** The handle atproto reports when it can't confirm an account's handle. */
-const INVALID_HANDLE = 'handle.invalid'
 
 /**
  * True when the page was loaded by the sign-in redirect, which puts its result

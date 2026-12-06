@@ -10,7 +10,7 @@ import { incrementEditCount } from '../../collaboration/edit-counts.ts'
 import { queryKeys } from '../../query/keys.ts'
 import {
   EditorError,
-  hasModel,
+  ensureModelViewer,
   hydrateDocument,
   prepareDocument,
   uploadDocument,
@@ -60,7 +60,7 @@ async function loadProject(did: DidString, rkey: string): Promise<ProjectContent
     const saved = JSON.parse(new TextDecoder().decode(blob.body))
     document = hydrateDocument(saved, did, pdsUrl, record.media ?? [])
   }
-  if (hasModel(document)) await import('@google/model-viewer')
+  await ensureModelViewer(document)
 
   return {
     title: record.title,
@@ -170,11 +170,11 @@ export function useDeleteProject(did: DidString, rkey: string) {
   })
 }
 
-/** What to tell them when saving or deleting fails. */
-export function editErrorMessage(error: Error, fallback: string) {
+/** What to tell them when saving or deleting fails. `whatFailed` is the first sentence, like "Couldn't save the project." */
+export function editErrorMessage(error: Error, whatFailed: string) {
   if (error instanceof EditorError) return error.message
   if (isNotAllowed(error)) {
     return "This session can't change your projects. Sign out and sign in again to grant project access."
   }
-  return fallback
+  return `${whatFailed} Check your connection and try again.`
 }

@@ -1,5 +1,5 @@
 import type { DidString } from '@atproto/lex'
-import { useProfile } from '../../profile/useProfile.ts'
+import { useHandleLabel } from '../../profile/useHandleLabel.ts'
 
 type CollaboratorCheckboxProps = {
   did: DidString
@@ -12,8 +12,7 @@ type CollaboratorCheckboxProps = {
 
 // one person you'll collaborate with, shown by handle once it has loaded
 export function CollaboratorCheckbox({ did, checked, onChange, disabled, note }: CollaboratorCheckboxProps) {
-  const profile = useProfile(did)
-  const name = profile.data?.handle ? `@${profile.data.handle}` : did
+  const name = useHandleLabel(did)
 
   return (
     <li>

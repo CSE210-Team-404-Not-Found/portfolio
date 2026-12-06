@@ -41,6 +41,11 @@ export function hasModel(document: JSONContent) {
   return found
 }
 
+/** Loads the <model-viewer> element if the document has a 3D model. It's big, so it's only downloaded then. */
+export async function ensureModelViewer(document: JSONContent) {
+  if (hasModel(document)) await import('@google/model-viewer')
+}
+
 function mediaNodes(document: JSONContent) {
   const nodes: JSONContent[] = []
   walkDocument(document, (node) => {
@@ -182,11 +187,11 @@ export async function insertMediaFile(editor: Editor, file: File, position?: num
     if (!(await isGlb(file))) throw new EditorError('Choose a valid GLB 2.0 file.')
     blob = new Blob([file], { type: 'model/gltf-binary' })
     type = 'model3d'
-    await import('@google/model-viewer')
   } else {
     throw new EditorError('Choose a PNG, JPEG, WebP, GIF, or GLB file.')
   }
   const node = { type, attrs: { src: await readDataUrl(blob), alt: file.name.replace(/\.[^.]+$/, '') } }
+  await ensureModelViewer(node)
   insertMediaNode(editor, node, position)
 }
 

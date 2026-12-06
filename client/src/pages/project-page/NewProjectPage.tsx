@@ -49,7 +49,7 @@ function CreateProject({ did, handle }: { did: DidString; handle: string }) {
       saving={save.isPending}
       error={
         save.error
-          ? editErrorMessage(save.error, "Couldn't save the project. Check your connection and try again.")
+          ? editErrorMessage(save.error, "Couldn't save the project.")
           : undefined
       }
       onSave={(draft) =>

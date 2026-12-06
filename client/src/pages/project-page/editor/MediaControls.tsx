@@ -4,7 +4,7 @@ import { Box, Download, FileUp, ImagePlus, Mic, Square, Video } from 'lucide-rea
 import { LoadingStatus } from '../../../components/ui/LoadingStatus.tsx'
 import {
   EditorError,
-  hasModel,
+  ensureModelViewer,
   insertMediaFile,
   insertMediaNode,
   MAX_MEDIA_SIZE,
@@ -163,7 +163,7 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
     validateMedia(
       editor.isEmpty ? content : { type: 'doc', content: [...(current.content ?? []), ...(content.content ?? [])] },
     )
-    if (hasModel(content)) await import('@google/model-viewer')
+    await ensureModelViewer(content)
     // replaces an empty document, otherwise adds to it at the cursor
     if (editor.isEmpty) editor.commands.setContent(content, { errorOnInvalidContent: true })
     else editor.chain().focus().insertContentAt(editor.state.selection.to, content.content ?? []).run()
