@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.4.0...client-v0.5.0) (2026-12-06)
+
+
+### Features
+
+* **HomePage:** implement landing page ([#62](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/62)) ([3ea055b](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/3ea055b223fc900bd0ed4f955ea561650191e0dd))
+
 ## [0.4.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.3.0...client-v0.4.0) (2026-12-05)
 
 
