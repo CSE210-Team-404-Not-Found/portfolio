@@ -12,6 +12,11 @@ const MEDIA_TYPES = new Set(['image', 'audioRecording', 'model3d'])
 /** A problem the person can fix, so its message is shown to them as is. */
 export class EditorError extends Error {}
 
+/** The message to show for an error: an EditorError's own, otherwise `fallback`. */
+export function messageOf(error: unknown, fallback: string) {
+  return error instanceof EditorError ? error.message : fallback
+}
+
 export function readDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
