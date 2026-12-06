@@ -83,7 +83,7 @@ function SignedInUser({ did, handle }: { did: string; handle: string }) {
         <Avatar src={profile?.avatar} label={label} />
       </Link>
       {/* pt-2 instead of a margin so the pointer can cross the gap without closing the menu. */}
-      <div className="invisible absolute top-full right-0 z-10 pt-2 opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+      <div className="invisible absolute top-full right-0 z-20 pt-2 opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
         <div className="min-w-40 rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
           <button
             type="button"
