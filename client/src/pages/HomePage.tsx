@@ -1,5 +1,27 @@
+import { type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
+import { useAuth } from '../auth/auth-context.ts'
+
+function PortfolioLink({ className, children }: { className: string; children: ReactNode }) {
+  const auth = useAuth()
+
+  if (auth.status !== 'signed-in') {
+    return (
+      <Link to="/login" className={className}>
+        {children}
+      </Link>
+    )
+  }
+
+  const handle = auth.session.handle === 'handle.invalid' ? auth.session.did : auth.session.handle
+
+  return (
+    <Link to="/profile/$handle" params={{ handle }} className={className}>
+      {children}
+    </Link>
+  )
+}
 
 const featureCards = [
   {
@@ -46,12 +68,11 @@ export function HomePage() {
         </div>
 
         <div className="relative z-10 mb-7 flex items-center gap-4">
-          <Link
-            to="/login"
+          <PortfolioLink
             className="rounded-full bg-ink px-4 py-1.5 text-[9px] font-medium text-white hover:bg-ink/85"
           >
             Create your portfolio ↗
-          </Link>
+          </PortfolioLink>
           <span className="text-label text-taupe">Yours by design. Powered by AT Protocol.</span>
         </div>
 
@@ -241,12 +262,11 @@ export function HomePage() {
             <p className="mt-3 text-body text-taupe">Your work deserves a place that's truly yours.</p>
           </div>
           <div className="text-right">
-            <Link
-              to="/login"
+            <PortfolioLink
               className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-label text-white"
             >
               Create your portfolio with Bluesky <ArrowUpRight size={12} />
-            </Link>
+            </PortfolioLink>
             <p className="mt-3 text-[0.5rem] text-taupe">Connect your account. Bring your work.</p>
           </div>
         </div>

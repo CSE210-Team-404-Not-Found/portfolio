@@ -228,6 +228,12 @@ describe('Header', () => {
 
     const link = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
     expect(link).toHaveAttribute('href', '/profile/maya.bsky.social')
+
+    const portfolioLinks = screen.getAllByRole('link', { name: /Create your portfolio/i })
+    expect(portfolioLinks).toHaveLength(2)
+    for (const portfolioLink of portfolioLinks) {
+      expect(portfolioLink).toHaveAttribute('href', '/profile/maya.bsky.social')
+    }
   })
 
   it('links to your profile by did when the handle is unconfirmed', async () => {
@@ -243,5 +249,20 @@ describe('Header', () => {
 
     const link = await screen.findByRole('link', { name: /Your account/ })
     expect(link).toHaveAttribute('href', '/profile/did%3Aplc%3Atest')
+
+    const portfolioLinks = screen.getAllByRole('link', { name: /Create your portfolio/i })
+    for (const portfolioLink of portfolioLinks) {
+      expect(portfolioLink).toHaveAttribute('href', '/profile/did%3Aplc%3Atest')
+    }
+  })
+
+  it('links the create buttons to sign-in when signed out', async () => {
+    renderApp({}, '/')
+
+    const portfolioLinks = await screen.findAllByRole('link', { name: /Create your portfolio/i })
+    expect(portfolioLinks).toHaveLength(2)
+    for (const portfolioLink of portfolioLinks) {
+      expect(portfolioLink).toHaveAttribute('href', '/login')
+    }
   })
 })
