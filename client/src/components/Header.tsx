@@ -22,30 +22,42 @@ export function Header() {
   const [returningFromSignIn] = useState(isReturningFromSignIn)
 
   return (
-    <header className="flex items-center justify-between px-4 py-3">
-      <Link to="/" className="font-semibold">
-        ATFolio
-      </Link>
-      {auth.status === 'loading' && returningFromSignIn && (
-        <span
-          role="status"
-          className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400"
-        >
-          <span
-            aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900 dark:border-neutral-700 dark:border-t-neutral-100"
-          />
-          Signing you in…
-        </span>
-      )}
-      {auth.status === 'signed-in' && (
-        <SignedInUser did={auth.session.did} handle={auth.session.handle} />
-      )}
-      {auth.status === 'signed-out' && (
-        <Link to="/login" className="text-sm font-medium underline-offset-4 hover:underline">
-          Sign in
+    <header className="border-b border-ink/0">
+      <div className="mx-auto flex h-12 w-full max-w-[90rem] items-center justify-between px-6 md:px-8">
+        <Link to="/" className="text-label font-bold tracking-[-0.02em]">
+          ATFolio
         </Link>
-      )}
+        {auth.status === 'signed-out' && (
+          <div className="hidden items-center gap-7 text-label text-ink/70 md:flex">
+            <a href="/#possibilities">The possibilities</a>
+            <a href="/#protocol">Why AT Protocol?</a>
+            <a href="/#steps">How it works</a>
+          </div>
+        )}
+        {auth.status === 'loading' && returningFromSignIn && (
+          <span
+            role="status"
+            className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400"
+          >
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900 dark:border-neutral-700 dark:border-t-neutral-100"
+            />
+            Signing you in…
+          </span>
+        )}
+        {auth.status === 'signed-in' && (
+          <SignedInUser did={auth.session.did} handle={auth.session.handle} />
+        )}
+        {auth.status === 'signed-out' && (
+          <Link
+            to="/login"
+            className="rounded-full bg-ink px-4 py-1.5 text-label font-medium text-white hover:bg-ink/85"
+          >
+            Log in with Bluesky ↗
+          </Link>
+        )}
+      </div>
     </header>
   )
 }

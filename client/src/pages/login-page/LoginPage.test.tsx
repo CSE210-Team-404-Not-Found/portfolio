@@ -187,7 +187,7 @@ describe('Header', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
 
     expect(signOut).toHaveBeenCalled()
-    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Log in with Bluesky/ })).toBeInTheDocument()
   })
 
   it('says it is signing you in while finishing the sign-in redirect', async () => {
