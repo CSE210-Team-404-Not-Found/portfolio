@@ -25,7 +25,7 @@ export function HomePage() {
             src="/landing_cloud.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute -top-2 left-[-4%] z-0 w-[62%] max-w-[440px] select-none"
+            className="pointer-events-none absolute -top-2 left-[-4%] z-0 w-[80%] max-w-[40%] select-none"
           />
           <div className="relative z-10 pt-4">
             <p className="mb-3 text-label uppercase text-taupe">A space for everything you make</p>
