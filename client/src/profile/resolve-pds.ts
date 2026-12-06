@@ -1,5 +1,6 @@
 // finds which server (PDS) someone's account lives on so we can read their records from it
 // reference: https://atproto.com/specs/did
+import type { DidString } from '@atproto/lex'
 
 // `.env.docker` points this at the local network's directory instead
 const PLC_DIRECTORY: string = import.meta.env.VITE_PLC_DIRECTORY_URL ?? 'https://plc.directory'
@@ -10,7 +11,7 @@ type DidDocument = {
 
 // most bluesky accounts are did:plc which plc.directory knows about
 // did:web ones keep their document on their own domain
-function didDocumentUrl(did: string): string {
+function didDocumentUrl(did: DidString): string {
   if (did.startsWith('did:plc:')) {
     return `${PLC_DIRECTORY}/${did}`
   }
@@ -21,7 +22,7 @@ function didDocumentUrl(did: string): string {
   throw new Error(`Unsupported DID: ${did}`)
 }
 
-export async function getPdsUrl(did: string): Promise<string> {
+export async function getPdsUrl(did: DidString): Promise<string> {
   const response = await fetch(didDocumentUrl(did))
   if (!response.ok) throw new Error(`Couldn't look up ${did} (${response.status})`)
 

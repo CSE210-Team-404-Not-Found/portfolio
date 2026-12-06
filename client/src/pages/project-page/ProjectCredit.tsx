@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
 import { useJoinedCollaborators } from '../../collaboration/useCollaborators.ts'
@@ -5,7 +6,7 @@ import { useProfile } from '../../profile/useProfile.ts'
 import type { ProjectContent } from './useProject.ts'
 
 // "with @carol, @dave" under the title: only people who list the owner back, so nobody can claim credit alone
-export function ProjectCredit({ ownerDid, project }: { ownerDid: string; project: ProjectContent }) {
+export function ProjectCredit({ ownerDid, project }: { ownerDid: DidString; project: ProjectContent }) {
   const dids = project.collaborators.map((collaborator) => collaborator.did)
   const { joinedDids } = useJoinedCollaborators(dids, project.projectId, ownerDid)
   if (joinedDids.length === 0) return null
@@ -24,7 +25,7 @@ export function ProjectCredit({ ownerDid, project }: { ownerDid: string; project
 }
 
 // their handle, linking to their profile once it has loaded
-function ProfileLink({ did }: { did: string }) {
+function ProfileLink({ did }: { did: DidString }) {
   const handle = useProfile(did).data?.handle
   if (!handle) return did
   return (

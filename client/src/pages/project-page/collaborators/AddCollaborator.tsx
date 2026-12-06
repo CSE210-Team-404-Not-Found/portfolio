@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useState } from 'react'
 import { useAccountSearch } from '../../../collaboration/useAccountSearch.ts'
 import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
@@ -5,10 +6,10 @@ import { TextField } from '../../../components/ui/TextField.tsx'
 
 type AddCollaboratorProps = {
   // people who shouldn't show up in the results
-  hiddenDids: string[]
+  hiddenDids: DidString[]
   // turns off adding while the list is being saved
   saving: boolean
-  onAdd: (did: string) => void
+  onAdd: (did: DidString) => void
 }
 
 // a search box: type part of someone's name or handle, then pick them

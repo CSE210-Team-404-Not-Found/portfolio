@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
@@ -134,7 +135,7 @@ export function ProfilePage() {
 }
 
 // the form in place of the hero, saving to the signed in user's PDS
-function EditProfile({ did, initial, onDone }: { did: string; initial: ProfileFields; onDone: () => void }) {
+function EditProfile({ did, initial, onDone }: { did: DidString; initial: ProfileFields; onDone: () => void }) {
   const save = useSavePortfolioProfile(did)
 
   return (

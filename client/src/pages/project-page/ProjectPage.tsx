@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
@@ -99,7 +100,7 @@ export function ProjectView({
   onEdit,
 }: {
   // whose copy of the project this is
-  ownerDid: string
+  ownerDid: DidString
   project: ProjectContent
   // only there on your own projects
   onEdit?: () => void
@@ -135,7 +136,7 @@ function EditProject({
   project,
   onDone,
 }: {
-  did: string
+  did: DidString
   rkey: string
   handle: string
   project: ProjectContent

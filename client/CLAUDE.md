@@ -25,6 +25,7 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 - No `any`. Use `unknown` and narrow if the type is genuinely unknown.
 - Let inference work; only annotate where it adds clarity (function params, exported APIs).
 - Prefer `type` aliases and simple unions over complex generics.
+- A DID is a `DidString` (from `@atproto/lex`) from where it enters: the session, Bluesky profiles and search results, and the `$did` route params, which only match a real DID. Take `DidString` downstream instead of casting a `string`.
 
 ## TanStack Query
 

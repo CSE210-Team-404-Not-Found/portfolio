@@ -1,3 +1,4 @@
+import { isDidString } from '@atproto/lex'
 import {
   createRootRoute,
   createRoute,
@@ -50,6 +51,8 @@ const newProjectRoute = createRoute({
 const reviewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/profile/$handle/project/$pid/review/$did',
+  // a $did that isn't a did doesn't match, so the url is a not-found page
+  params: { parse: ({ did, ...rest }) => (isDidString(did) ? { ...rest, did } : false) },
   component: ReviewPage,
 })
 
@@ -57,6 +60,7 @@ const reviewRoute = createRoute({
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/invite/$did/$rkey',
+  params: { parse: ({ did, ...rest }) => (isDidString(did) ? { ...rest, did } : false) },
   component: InvitePage,
 })
 

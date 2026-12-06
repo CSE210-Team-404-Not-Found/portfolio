@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useState } from 'react'
 import { isInviteOld } from '../../../collaboration/collaboration-status.ts'
 import { Button } from '../../../components/ui/Button.tsx'
@@ -7,7 +8,7 @@ import { useProfile } from '../../../profile/useProfile.ts'
 
 type CollaboratorRowProps = {
   collaborator: Collaborator
-  myDid: string
+  myDid: DidString
   projectId?: string
   // the link to send them, shown until they've joined
   inviteUrl: string

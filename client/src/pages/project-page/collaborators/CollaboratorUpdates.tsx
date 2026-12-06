@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useCollaboratorUpdates, type CollaboratorUpdate } from '../../../collaboration/useCollaborators.ts'
@@ -7,7 +8,7 @@ import { useProfile } from '../../../profile/useProfile.ts'
 import type { ProjectContent } from '../useProject.ts'
 
 type CollaboratorUpdatesProps = {
-  myDid: string
+  myDid: DidString
   // your handle and this project's rkey, for the review links
   handle: string
   rkey: string

@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { APPVIEW_URL } from '../profile/useProfile.ts'
 import { queryKeys } from '../query/keys.ts'
@@ -9,7 +10,7 @@ const MAX_RESULTS = 5
 const MIN_QUERY_LENGTH = 2
 
 export type Account = {
-  did: string
+  did: DidString
   handle: string
   displayName?: string
 }

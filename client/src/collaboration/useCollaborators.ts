@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { queryOptions, skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { updateRecord } from '../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
@@ -11,7 +12,7 @@ import { findProjectCopy } from './find-project-copy.ts'
  * The query for someone's copy of a project, or null if they don't have one.
  * Every hook below shares it, so each collaborator's copy is only downloaded once.
  */
-function projectCopyQuery(did: string | undefined, projectId: string | undefined) {
+function projectCopyQuery(did: DidString | undefined, projectId: string | undefined) {
   return queryOptions({
     queryKey: queryKeys.projectCopy.one(did, projectId),
     // projects made before collaboration have no projectId until they're saved
@@ -20,12 +21,12 @@ function projectCopyQuery(did: string | undefined, projectId: string | undefined
 }
 
 /** Finds someone's copy of a project, or null if they don't have one. */
-export function useProjectCopy(did: string | undefined, projectId: string | undefined) {
+export function useProjectCopy(did: DidString | undefined, projectId: string | undefined) {
   return useQuery(projectCopyQuery(did, projectId))
 }
 
 /** Checks whether a collaborator you listed has joined, by reading their copy of the project. */
-export function useCollaborationStatus(theirDid: string, projectId: string | undefined, myDid: string) {
+export function useCollaborationStatus(theirDid: DidString, projectId: string | undefined, myDid: DidString) {
   return useQuery({
     ...projectCopyQuery(theirDid, projectId),
     select: (theirCopy) => getCollaborationStatus(theirCopy?.record ?? null, myDid),
@@ -33,7 +34,7 @@ export function useCollaborationStatus(theirDid: string, projectId: string | und
 }
 
 /** Of the people `listedBy` lists, which ones have joined. */
-export function useJoinedCollaborators(dids: string[], projectId: string | undefined, listedBy: string) {
+export function useJoinedCollaborators(dids: DidString[], projectId: string | undefined, listedBy: DidString) {
   return useQueries({
     queries: dids.map((did) => projectCopyQuery(did, projectId)),
     combine: (results) => ({
@@ -47,11 +48,11 @@ export function useJoinedCollaborators(dids: string[], projectId: string | undef
 }
 
 /** A joined collaborator whose copy has edits yours is missing. */
-export type CollaboratorUpdate = { did: string; comparison: Exclude<EditComparison, 'up-to-date'> }
+export type CollaboratorUpdate = { did: DidString; comparison: Exclude<EditComparison, 'up-to-date'> }
 
 /** Which of your joined collaborators have changes you don't have yet. */
 export function useCollaboratorUpdates(
-  myDid: string,
+  myDid: DidString,
   myEdits: EditCount[],
   collaborators: Collaborator[],
   projectId: string | undefined,
@@ -71,7 +72,7 @@ export function useCollaboratorUpdates(
 }
 
 /** Replaces the collaborator list on the signed in user's copy of a project. */
-async function saveCollaborators(did: string, rkey: string, collaborators: Collaborator[]) {
+async function saveCollaborators(did: DidString, rkey: string, collaborators: Collaborator[]) {
   const client = await signedInClient(did)
   await updateRecord(client, projectLexicon, { rkey }, (existing) => ({
     ...existing,
@@ -85,7 +86,7 @@ async function saveCollaborators(did: string, rkey: string, collaborators: Colla
  * Saves the signed in user's collaborator list for a project.
  * This isn't an edit to the project's content, so the edit counts stay the same.
  */
-export function useSaveCollaborators(did: string, rkey: string) {
+export function useSaveCollaborators(did: DidString, rkey: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (collaborators: Collaborator[]) => saveCollaborators(did, rkey, collaborators),

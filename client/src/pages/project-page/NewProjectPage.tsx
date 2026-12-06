@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useAuth } from '../../auth/auth-context.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
@@ -39,7 +40,7 @@ export function NewProjectPage() {
 }
 
 // an empty editor that saves a new project, then opens its page
-function CreateProject({ did, handle }: { did: string; handle: string }) {
+function CreateProject({ did, handle }: { did: DidString; handle: string }) {
   const save = useSaveProject(did)
   const navigate = useNavigate()
 

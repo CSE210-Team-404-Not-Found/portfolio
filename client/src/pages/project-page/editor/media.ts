@@ -1,5 +1,5 @@
 import { generateHTML, type Editor, type JSONContent } from '@tiptap/core'
-import { getBlobCidString, type BlobRef } from '@atproto/lex'
+import { getBlobCidString, type BlobRef, type DidString } from '@atproto/lex'
 import { getBlobUrl } from '../../../profile/blob-url.ts'
 import { isYoutubeUrl, projectExtensions } from './extensions.ts'
 
@@ -97,7 +97,7 @@ export function validateMedia(document: JSONContent) {
 export async function prepareDocument(
   document: JSONContent,
   uploadBlob: (blob: Blob) => Promise<BlobRef>,
-  did: string,
+  did: DidString,
   pdsUrl: string,
   existing: BlobRef[],
 ) {
@@ -146,7 +146,7 @@ export async function uploadDocument(document: JSONContent, uploadBlob: (blob: B
 }
 
 /** Points saved media at their current pds, in case they've moved since it was saved. */
-export function hydrateDocument(document: JSONContent, did: string, pdsUrl: string, refs: BlobRef[]) {
+export function hydrateDocument(document: JSONContent, did: DidString, pdsUrl: string, refs: BlobRef[]) {
   const hydrated = structuredClone(document)
   for (const node of mediaNodes(hydrated)) {
     if (!node.attrs?.mediaCid) continue

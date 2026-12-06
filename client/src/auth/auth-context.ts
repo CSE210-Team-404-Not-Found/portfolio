@@ -1,12 +1,13 @@
 // The sign-in interface the UI builds on (#19). Everything here is plain
 // types and React, so a mock can implement it without the OAuth library.
 
+import type { DidString } from '@atproto/lex'
 import { createContext, useContext } from 'react'
 
 /** The signed-in account. */
 export type AuthSession = {
   /** Permanent account ID, e.g. `did:plc:…`. Store this, never the handle. */
-  did: string
+  did: DidString
   /** Current handle, e.g. `alice.bsky.social`; `handle.invalid` if it can't be verified. */
   handle: string
 }

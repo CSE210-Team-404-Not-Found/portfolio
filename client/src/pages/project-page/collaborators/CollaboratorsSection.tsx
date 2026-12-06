@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useRouter } from '@tanstack/react-router'
 import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
 import { useSaveCollaborators } from '../../../collaboration/useCollaborators.ts'
@@ -8,7 +9,7 @@ import { CollaboratorRow } from './CollaboratorRow.tsx'
 
 type CollaboratorsSectionProps = {
   // the signed in user, whose copy of the project this is
-  myDid: string
+  myDid: DidString
   rkey: string
   projectId?: string
   collaborators: Collaborator[]
@@ -22,15 +23,15 @@ export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: 
   const invitePath = router.buildLocation({ to: '/invite/$did/$rkey', params: { did: myDid, rkey } }).href
   const inviteUrl = new URL(invitePath, window.location.origin).href
 
-  function add(did: string) {
+  function add(did: DidString) {
     const invite = {
-      did: did as Collaborator['did'],
+      did,
       invitedAt: new Date().toISOString() as Collaborator['invitedAt'],
     }
     save.mutate([...collaborators, invite])
   }
 
-  function remove(did: string) {
+  function remove(did: DidString) {
     save.mutate(collaborators.filter((collaborator) => collaborator.did !== did))
   }
 

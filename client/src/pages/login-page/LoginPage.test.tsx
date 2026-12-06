@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Auth, AuthContext, type AuthState } from '../../auth/auth-context.ts'
+import { type Auth, AuthContext, type AuthSession, type AuthState } from '../../auth/auth-context.ts'
 import { authError } from '../../auth/errors.ts'
 import { createAppRouter } from '../../router.ts'
 
@@ -58,7 +58,7 @@ async function submitHandle(handle: string) {
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
-const MAYA = { did: 'did:plc:test', handle: 'maya.bsky.social' }
+const MAYA: AuthSession = { did: 'did:plc:test', handle: 'maya.bsky.social' }
 
 beforeEach(() => {
   // Profile lookups fail in tests, so the header falls back to a letter.

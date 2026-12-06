@@ -224,6 +224,8 @@ still rejected.
 - **The router percent-encodes the DID** (`did%3Aplc%3A…`). That's fine: it's decoded
   when matched. The link is built with `router.buildLocation` plus
   `window.location.origin`.
+- **A `$did` that isn't a DID doesn't match the route** (checked in `router.ts`), so a
+  mangled link is a not-found page, and everything past the router gets a `DidString`.
 - **The inviter must list you,** or the page says "This invite isn't for you." This is
   what makes forwarded links useless.
 - **The accept list:** the inviter is always included and can't be unticked. Of the
