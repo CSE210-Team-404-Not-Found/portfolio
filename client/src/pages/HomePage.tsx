@@ -47,7 +47,7 @@ export function HomePage() {
   }
 
   return (
-    <main className="flex-1 text-ink">
+    <main className="flex-1 text-body text-ink">
       <section className="isolate mx-auto w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] pt-[clamp(1rem,3vw,2rem)] lg:w-[80vw] lg:px-0">
         <div className="relative grid items-start gap-[clamp(1.5rem,3vw,3rem)] pb-[clamp(1rem,3vw,2rem)] md:grid-cols-[3fr_2fr]">
           <img

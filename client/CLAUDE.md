@@ -44,12 +44,14 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 - Don't create wrapper components just to bundle classes; extract a component only when it has real reuse.
 - Buttons, text fields, error and loading lines, page messages and the page `<main>` already are shared components in `src/components/ui/`. Use them instead of writing the classes out again.
 - Keep class lists readable; group layout, spacing, then visual classes.
+- `dark:` variants only apply under a `.dark` class (see `index.css`), and nothing sets it yet. The design is light-only for now, so don't rely on the OS theme.
 
 ## Testing
 
 - Use Vitest and Testing Library.
 - Test behavior the user sees, not implementation details.
 - Add or update tests for the logic you change. Don't write tests for trivial markup.
+- End-to-end tests (Playwright, `e2e/`) are for whole flows that only a real PDS can show, like saving and reading back; see `docs/e2e-tests.md`. Everything else is a unit test.
 
 ## Before finishing a task
 
