@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button.tsx'
 import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import type { Collaborator } from '../../lexicons/com/at-folio/project.ts'
-import { ProjectView } from '../project-page/ProjectPage.tsx'
+import { ProjectView } from '../project-page/ProjectView.tsx'
 import { editErrorMessage, type ProjectContent } from '../project-page/useProject.ts'
 import { CollaboratorCheckbox } from './CollaboratorCheckbox.tsx'
 
@@ -84,7 +84,7 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle }: Acc
 
         {accept.error && (
           <ErrorMessage className="mt-4">
-            {editErrorMessage(accept.error, "Couldn't copy the project. Check your connection and try again.")}
+            {editErrorMessage(accept.error, "Couldn't copy the project.")}
           </ErrorMessage>
         )}
 

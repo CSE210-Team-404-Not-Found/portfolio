@@ -56,7 +56,7 @@ export function ReviewActions(props: ReviewActionsProps) {
 
       {error && (
         <ErrorMessage className="mb-4">
-          {editErrorMessage(error, "Couldn't save your project. Check your connection and try again.")}
+          {editErrorMessage(error, "Couldn't save your project.")}
         </ErrorMessage>
       )}
 

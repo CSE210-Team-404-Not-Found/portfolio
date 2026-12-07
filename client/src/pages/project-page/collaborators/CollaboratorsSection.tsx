@@ -71,7 +71,7 @@ export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: 
 
       {save.error && (
         <ErrorMessage className="mt-4">
-          {editErrorMessage(save.error, "Couldn't update your collaborators. Check your connection and try again.")}
+          {editErrorMessage(save.error, "Couldn't update your collaborators.")}
         </ErrorMessage>
       )}
     </section>

@@ -7,6 +7,7 @@ import { useProjectCopy } from '../../collaboration/useCollaborators.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useHandleLabel } from '../../profile/useHandleLabel.ts'
 import { useProfile } from '../../profile/useProfile.ts'
 import { useProject } from '../project-page/useProject.ts'
 import { ReviewActions } from './ReviewActions.tsx'
@@ -23,8 +24,7 @@ export function ReviewPage() {
   // their copy is found by the shared projectId, then loaded like any project
   const theirCopy = useProjectCopy(theirDid, mine.data?.projectId)
   const theirs = useProject(theirCopy.data ? theirDid : undefined, theirCopy.data?.rkey ?? '')
-  const theirHandle = useProfile(theirDid).data?.handle
-  const theirName = theirHandle ? `@${theirHandle}` : theirDid
+  const theirName = useHandleLabel(theirDid)
   const loading = <LoadingStatus>Loading changes…</LoadingStatus>
 
   function body() {

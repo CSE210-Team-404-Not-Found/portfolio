@@ -2,16 +2,14 @@ import type { DidString } from '@atproto/lex'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
-import { Button } from '../../components/ui/Button.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
 import { CollaboratorUpdates } from './collaborators/CollaboratorUpdates.tsx'
-import { ProjectCredit } from './ProjectCredit.tsx'
 import { ProjectEditor } from './ProjectEditor.tsx'
-import { COVER_CLASS, ProjectDescription, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
+import { ProjectView } from './ProjectView.tsx'
 import {
   editErrorMessage,
   useDeleteProject,
@@ -94,40 +92,6 @@ export function ProjectPage() {
   )
 }
 
-export function ProjectView({
-  ownerDid,
-  project,
-  onEdit,
-}: {
-  // whose copy of the project this is
-  ownerDid: DidString
-  project: ProjectContent
-  // only there on your own projects
-  onEdit?: () => void
-}) {
-  return (
-    <ProjectLayout
-      cover={project.thumbnailUrl && <img src={project.thumbnailUrl} alt="" className={COVER_CLASS} />}
-      title={
-        <>
-          <h1 className={TITLE_CLASS}>{project.title}</h1>
-          <ProjectCredit ownerDid={ownerDid} project={project} />
-        </>
-      }
-      summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}
-      action={
-        onEdit && (
-          <Button variant="secondary" className="shrink-0" onClick={onEdit}>
-            Edit project
-          </Button>
-        )
-      }
-    >
-      <ProjectDescription content={project.document} />
-    </ProjectLayout>
-  )
-}
-
 // the same page with everything editable, after clicking Edit project
 function EditProject({
   did,
@@ -147,8 +111,8 @@ function EditProject({
   const navigate = useNavigate()
 
   const error =
-    (save.error && editErrorMessage(save.error, "Couldn't save the project. Check your connection and try again.")) ||
-    (remove.error && editErrorMessage(remove.error, "Couldn't delete the project. Check your connection and try again."))
+    (save.error && editErrorMessage(save.error, "Couldn't save the project.")) ||
+    (remove.error && editErrorMessage(remove.error, "Couldn't delete the project."))
 
   return (
     <ProjectEditor

@@ -4,7 +4,7 @@ import { isInviteOld } from '../../../collaboration/collaboration-status.ts'
 import { Button } from '../../../components/ui/Button.tsx'
 import { useCollaborationStatus } from '../../../collaboration/useCollaborators.ts'
 import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
-import { useProfile } from '../../../profile/useProfile.ts'
+import { useHandleLabel } from '../../../profile/useHandleLabel.ts'
 
 type CollaboratorRowProps = {
   collaborator: Collaborator
@@ -20,10 +20,9 @@ type CollaboratorRowProps = {
 // one person on your collaborator list, with whether they've joined
 export function CollaboratorRow({ collaborator, myDid, projectId, inviteUrl, saving, onRemove }: CollaboratorRowProps) {
   const [copied, setCopied] = useState(false)
-  const profile = useProfile(collaborator.did)
   const status = useCollaborationStatus(collaborator.did, projectId, myDid)
   // the list only stores dids, so show their handle once it has loaded
-  const name = profile.data?.handle ? `@${profile.data.handle}` : collaborator.did
+  const name = useHandleLabel(collaborator.did)
 
   function statusText() {
     if (status.isError) return <span>Couldn't check if they've joined</span>
