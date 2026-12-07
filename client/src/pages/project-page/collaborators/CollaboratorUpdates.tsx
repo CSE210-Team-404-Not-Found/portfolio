@@ -5,7 +5,7 @@ import { useCollaboratorUpdates, type CollaboratorUpdate } from '../../../collab
 import { buttonClass } from '../../../components/ui/button-class.ts'
 import { Dialog } from '../../../components/ui/Dialog.tsx'
 import { useHandleLabel } from '../../../profile/useHandleLabel.ts'
-import type { ProjectContent } from '../useProject.ts'
+import type { ProjectContent } from '../../../projects/useProject.ts'
 
 type CollaboratorUpdatesProps = {
   myDid: DidString

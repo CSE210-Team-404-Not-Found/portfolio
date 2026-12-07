@@ -1,13 +1,13 @@
 import { Client, getBlobCidString, isTidString, type DidString } from '@atproto/lex'
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { JSONContent } from '@tiptap/core'
-import { getRecordIfExists, rkeyOf, updateRecord } from '../../atproto/records.ts'
-import projectLexicon, { type Collaborator, type EditCount, type Main as ProjectRecord } from '../../lexicons/com/at-folio/project.ts'
-import { getBlobUrl } from '../../profile/blob-url.ts'
-import { isNotAllowed, signedInClient } from '../../profile/pds-client.ts'
-import { getPdsUrl } from '../../profile/resolve-pds.ts'
-import { incrementEditCount } from '../../collaboration/edit-counts.ts'
-import { queryKeys } from '../../query/keys.ts'
+import { getRecordIfExists, rkeyOf, updateRecord } from '../atproto/records.ts'
+import projectLexicon, { type Collaborator, type EditCount, type Main as ProjectRecord } from '../lexicons/com/at-folio/project.ts'
+import { getBlobUrl } from '../atproto/blob-url.ts'
+import { isNotAllowed, signedInClient } from '../atproto/pds-client.ts'
+import { getPdsUrl } from '../atproto/resolve-pds.ts'
+import { incrementEditCount } from '../collaboration/edit-counts.ts'
+import { queryKeys } from '../query/keys.ts'
 import {
   EditorError,
   ensureModelViewer,
@@ -16,7 +16,7 @@ import {
   uploadDocument,
   validateMedia,
   walkDocument,
-} from './editor/media.ts'
+} from './media.ts'
 
 const MAX_DESCRIPTION_LENGTH = 20_000
 

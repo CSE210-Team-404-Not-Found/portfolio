@@ -9,7 +9,7 @@ import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
 import { useHandleLabel } from '../../profile/useHandleLabel.ts'
 import { useProfile } from '../../profile/useProfile.ts'
-import { useProject } from '../project-page/useProject.ts'
+import { useProject } from '../../projects/useProject.ts'
 import { ReviewActions } from './ReviewActions.tsx'
 import { VersionDiffView } from './VersionDiffView.tsx'
 

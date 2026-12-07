@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import type { Collaborator } from '../../../lexicons/com/at-folio/project.ts'
 import { useSaveCollaborators } from '../../../collaboration/useCollaborators.ts'
 import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
-import { editErrorMessage } from '../useProject.ts'
+import { editErrorMessage } from '../../../projects/useProject.ts'
 import { AddCollaborator } from './AddCollaborator.tsx'
 import { CollaboratorRow } from './CollaboratorRow.tsx'
 

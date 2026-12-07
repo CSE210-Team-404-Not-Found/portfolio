@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EditorError } from './editor/media.ts'
+import { EditorError } from './media.ts'
 import { editErrorMessage } from './useProject.ts'
 
 describe('editErrorMessage', () => {

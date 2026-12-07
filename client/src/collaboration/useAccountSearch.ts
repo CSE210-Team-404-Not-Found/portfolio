@@ -1,6 +1,6 @@
 import type { DidString } from '@atproto/lex'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { APPVIEW_URL } from '../profile/useProfile.ts'
+import { APPVIEW_URL } from '../atproto/appview.ts'
 import { queryKeys } from '../query/keys.ts'
 
 // bluesky's public search for the "type a name, pick a person" box

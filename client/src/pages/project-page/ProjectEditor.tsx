@@ -3,12 +3,13 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { Bold, Heading2, Heading3, ImageUp, Italic, Link as LinkIcon, List, ListOrdered } from 'lucide-react'
 import { Button } from '../../components/ui/Button.tsx'
 import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
-import { DOCUMENT_CLASS, isYoutubeUrl, projectExtensions } from './editor/extensions.ts'
+import { DOCUMENT_CLASS, isYoutubeUrl, projectExtensions } from '../../projects/document-schema.ts'
 import { LinkDialog } from './editor/LinkDialog.tsx'
-import { EditorError, insertMediaFile, MAX_IMAGE_SIZE } from './editor/media.ts'
+import { insertMediaFile } from './editor/insert-media.ts'
+import { EditorError, MAX_IMAGE_SIZE } from '../../projects/media.ts'
 import { MediaControls } from './editor/MediaControls.tsx'
 import { COVER_CLASS, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
-import type { ProjectContent, ProjectDraft } from './useProject.ts'
+import type { ProjectContent, ProjectDraft } from '../../projects/useProject.ts'
 
 type ProjectEditorProps = {
   // leave out to start a new project

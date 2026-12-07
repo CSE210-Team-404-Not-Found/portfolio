@@ -16,7 +16,7 @@ import {
   useProject,
   useSaveProject,
   type ProjectContent,
-} from './useProject.ts'
+} from '../../projects/useProject.ts'
 
 // /profile/:handle/project/:pid
 // anyone can see this page, and the owner can edit it in place

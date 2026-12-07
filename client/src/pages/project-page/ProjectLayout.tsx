@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { JSONContent } from '@tiptap/core'
-import { DOCUMENT_CLASS, projectExtensions } from './editor/extensions.ts'
+import { DOCUMENT_CLASS, projectExtensions } from '../../projects/document-schema.ts'
 
 // the project page and the editor share these so editing looks like the page itself
 export const COVER_CLASS = 'aspect-video w-full rounded-xl object-cover'

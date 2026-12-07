@@ -4,7 +4,7 @@ import { mergeEditCounts, type EditComparison } from '../../collaboration/edit-c
 import { useKeepMine, useTakeChanges } from '../../collaboration/review/useReviewActions.ts'
 import { Button } from '../../components/ui/Button.tsx'
 import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
-import { editErrorMessage, type ProjectContent } from '../project-page/useProject.ts'
+import { editErrorMessage, type ProjectContent } from '../../projects/useProject.ts'
 
 type ReviewActionsProps = {
   myDid: DidString

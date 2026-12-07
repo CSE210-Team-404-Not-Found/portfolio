@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/Button.tsx'
 import { Dialog } from '../../../components/ui/Dialog.tsx'
 import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
 import { TextField } from '../../../components/ui/TextField.tsx'
-import { isYoutubeUrl } from './extensions.ts'
+import { isYoutubeUrl } from '../../../projects/document-schema.ts'
 
 export function VideoDialog({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   // where the cursor was before the dialog took focus

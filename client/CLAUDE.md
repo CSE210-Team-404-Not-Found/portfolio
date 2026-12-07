@@ -12,6 +12,11 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 - **No new dependencies** without asking first.
 - **Delete dead code** instead of commenting it out.
 
+## Folders
+
+- `README.md` has the folder map. In short: `atproto/` talks to a PDS and the AppView, `profile/`, `projects/` and `collaboration/` hold each feature's hooks and logic, `components/` is shared UI, and `pages/` has one folder per route.
+- Pages are the top layer. Nothing outside `src/pages/` imports from it (lint enforces this); move shared code down into a feature folder instead.
+
 ## React
 
 - Function components and hooks only.

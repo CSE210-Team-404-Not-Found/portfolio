@@ -2,7 +2,7 @@ import type { DidString } from '@atproto/lex'
 import { Button } from '../../components/ui/Button.tsx'
 import { ProjectCredit } from './ProjectCredit.tsx'
 import { COVER_CLASS, ProjectDescription, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
-import type { ProjectContent } from './useProject.ts'
+import type { ProjectContent } from '../../projects/useProject.ts'
 
 // a project as visitors see it: cover, title with credit, summary and description
 export function ProjectView({
