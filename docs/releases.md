@@ -95,7 +95,7 @@ conflict.
 3. Wait for the `main` pipeline. Its `release` job tags the merge commit
    `client-vX.Y.Z` and publishes the GitHub Release.
 4. The tag starts a second pipeline that runs `check` and `deploy`. A minute
-   later https://portfolio.atfolio.workers.dev serves the new version.
+   later https://at-folio.com serves the new version.
 
 Releasing is a decision, not an automatic event. Merging the release pull
 request after every feature gives a release per feature; leaving it open gives

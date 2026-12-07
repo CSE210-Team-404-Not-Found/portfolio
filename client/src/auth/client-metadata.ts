@@ -23,7 +23,7 @@ const CLIENT_NAME = 'ATFolio'
 
 /**
  * @param appUrl Where the app's index.html is served, e.g.
- *   `https://portfolio.atfolio.workers.dev/`. Sign-in redirects back here.
+ *   `https://at-folio.com/`. Sign-in redirects back here.
  */
 export function buildClientMetadata(appUrl: string) {
   const base = new URL(appUrl)

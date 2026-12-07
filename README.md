@@ -31,6 +31,6 @@ accounts, AppView) and `npm run dev:docker` points the client at it.
 
 CircleCI runs the lint, tests and build on every push and pull request,
 analyzes `main` and pull requests with SonarQube Cloud, and deploys each
-release tag to Cloudflare Workers at https://portfolio.atfolio.workers.dev
+release tag to Cloudflare Workers at https://at-folio.com
 (ADR-0002 to ADR-0005 in `docs/`). How a change becomes a release is in
 [docs/releases.md](docs/releases.md).
