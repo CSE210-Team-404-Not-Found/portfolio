@@ -45,7 +45,7 @@ export function SelectedWork({
       {subtitle && (
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{subtitle}</p>
       )}
-      <ProjectList handle={handle} projects={projects} failed={failed} />
+      <ProjectList handle={handle} projects={projects} failed={failed} isOwner={isOwner} />
       {/* goes back up to the intro like the link under the grid in figma */}
       <a
         href="#about"
@@ -61,7 +61,8 @@ function ProjectList({
   handle,
   projects,
   failed,
-}: Pick<SelectedWorkProps, 'handle' | 'projects' | 'failed'>) {
+  isOwner,
+}: Pick<SelectedWorkProps, 'handle' | 'projects' | 'failed' | 'isOwner'>) {
   // the rest of the profile still shows even if the projects don't load
   if (failed) {
     return <p className="mt-2 text-neutral-600 dark:text-neutral-400">Couldn't load projects.</p>
@@ -70,7 +71,24 @@ function ProjectList({
     return <LoadingStatus className="mt-2">Loading projects…</LoadingStatus>
   }
   if (projects.length === 0) {
-    return <p className="mt-2 text-neutral-600 dark:text-neutral-400">No projects yet.</p>
+    return (
+      <p className="mt-2 text-neutral-600 dark:text-neutral-400">
+        No projects yet.{' '}
+        {/* on your own page, the empty state is the invitation */}
+        {isOwner && (
+          <>
+            <Link
+              to="/profile/$handle/project/new"
+              params={{ handle }}
+              className="font-medium underline underline-offset-4"
+            >
+              Add your first project
+            </Link>{' '}
+            to start your portfolio.
+          </>
+        )}
+      </p>
+    )
   }
   return (
     <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2">

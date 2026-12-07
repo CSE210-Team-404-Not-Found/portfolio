@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { RootLayout } from './components/RootLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
+import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { InvitePage } from './pages/invite-page/InvitePage.tsx'
 import { LoginPage } from './pages/login-page/LoginPage.tsx'
 import { ProfilePage } from './pages/profile-page/ProfilePage.tsx'
@@ -14,7 +15,8 @@ import { NewProjectPage } from './pages/project-page/NewProjectPage.tsx'
 import { ProjectPage } from './pages/project-page/ProjectPage.tsx'
 import { ReviewPage } from './pages/review-page/ReviewPage.tsx'
 
-const rootRoute = createRootRoute({ component: RootLayout })
+// any url no route matches, including a $did that isn't a did, gets the not-found page
+const rootRoute = createRootRoute({ component: RootLayout, notFoundComponent: NotFoundPage })
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,

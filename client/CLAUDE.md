@@ -41,7 +41,8 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 
 ## TanStack Router
 
-- Add pages as routes in the existing router setup; follow the current route structure.
+- Add pages as routes in the existing router setup; follow the current route structure. Urls no route matches get `pages/NotFoundPage.tsx`.
+- Every page names the browser tab with `useDocumentTitle` from `components/`.
 - Use the router's typed `Link`, params, and search params rather than building URLs by hand.
 
 ## Tailwind CSS
@@ -51,6 +52,7 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 - Buttons, text fields, error and loading lines, page messages and the page `<main>` already are shared components in `src/components/ui/`. Use them instead of writing the classes out again.
 - Keep class lists readable; group layout, spacing, then visual classes.
 - `dark:` variants only apply under a `.dark` class (see `index.css`), and nothing sets it yet. The design is light-only for now, so don't rely on the OS theme.
+- The `neutral-*` scale and `white` are remapped to the warm palette in `index.css`, so the pages match the header and landing page. Keep using them rather than picking new colours.
 
 ## Testing
 

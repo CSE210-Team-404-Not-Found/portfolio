@@ -23,8 +23,8 @@ imports from `pages/`; ESLint enforces that.
 
 | Folder | What's in it |
 |---|---|
-| `pages/` | One folder per route with the page's own components: `login-page/`, `profile-page/`, `project-page/` (with `editor/` and `collaborators/`), `invite-page/`, `review-page/`, and `HomePage.tsx` |
-| `components/` | UI shared by pages: the header, the root layout, and the primitives in `ui/` (buttons, fields, messages, dialog) |
+| `pages/` | One folder per route with the page's own components: `login-page/`, `profile-page/`, `project-page/` (with `editor/` and `collaborators/`), `invite-page/`, `review-page/`, `HomePage.tsx` and `NotFoundPage.tsx` |
+| `components/` | UI shared by pages: the header, the root layout, the tab-title hook, and the primitives in `ui/` (buttons, fields, messages, dialog) |
 | `profile/` | Someone's Bluesky profile and portfolio profile: the hooks that load and save them |
 | `projects/` | Projects: loading, saving and listing them, the description document's schema, and its media |
 | `collaboration/` | Collaboration logic with no UI: edit counts, status, finding and copying copies, the review actions. See `docs/collaboration.md` |

@@ -4,8 +4,10 @@ import { useAuth } from '../../auth/auth-context.ts'
 import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../../auth/handle.ts'
 import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 
 export function LoginPage() {
+  useDocumentTitle('Sign in')
   const auth = useAuth()
   const [input, setInput] = useState('')
   // A typo caught here, before anything is sent. Errors from sign-in itself come from useAuth().

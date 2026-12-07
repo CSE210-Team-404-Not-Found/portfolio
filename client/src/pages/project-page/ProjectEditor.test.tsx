@@ -39,6 +39,12 @@ afterEach(() => {
 })
 
 describe('ProjectEditor', () => {
+  it('keeps the title on one line', () => {
+    renderEditor()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Bike\nMap' } })
+    expect(screen.getByLabelText('Title')).toHaveValue('Bike Map')
+  })
+
   it('hands back the title, summary, description, and thumbnail', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:thumb')
     const { onSave } = renderEditor()

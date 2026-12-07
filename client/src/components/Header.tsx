@@ -23,7 +23,7 @@ export function Header() {
   return (
     <header className="border-b border-ink/0">
       <div className="mx-auto flex h-12 w-full items-center justify-between px-6 md:px-8 lg:w-[80vw] lg:px-0">
-        <Link to="/" className="text-label font-bold tracking-[-0.02em]">
+        <Link to="/" className="text-sm font-bold tracking-[-0.02em]">
           ATFolio
         </Link>
         {auth.status === 'signed-out' && (
@@ -53,7 +53,7 @@ export function Header() {
             to="/login"
             className="rounded-full bg-ink px-4 py-1.5 text-label font-medium text-white hover:bg-ink/85"
           >
-            Log in with Bluesky ↗
+            Sign in with Bluesky ↗
           </Link>
         )}
       </div>

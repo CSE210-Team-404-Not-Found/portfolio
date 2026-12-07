@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/auth-context.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
 import { CollaboratorUpdates } from './collaborators/CollaboratorUpdates.tsx'
@@ -28,6 +29,7 @@ export function ProjectPage() {
   const project = useProject(ownerDid, rkey)
   const auth = useAuth()
   const [editing, setEditing] = useState(false)
+  useDocumentTitle(project.data === null ? 'Project not found' : project.data && `${project.data.title} · @${handle}`)
 
   // you can only edit your own projects
   const isOwner = auth.status === 'signed-in' && auth.session.did === ownerDid
@@ -35,7 +37,11 @@ export function ProjectPage() {
   function body() {
     // no account or no project with that rkey both end up here
     if (profile.error instanceof ProfileNotFoundError || project.data === null) {
-      return <PageMessage className="mt-4" title="Project not found" />
+      return (
+        <PageMessage className="mt-4" title="Project not found">
+          There's no project at this address. It may have been deleted.
+        </PageMessage>
+      )
     }
     if (profile.error || project.isError) {
       return <PageMessage className="mt-4" title="Couldn't load this project" />

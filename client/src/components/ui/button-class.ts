@@ -16,5 +16,5 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 
 /** The classes of a button in one of the app's styles, for links that should look like one. */
 export function buttonClass(variant: ButtonVariant, size: ButtonSize = 'md', className?: string) {
-  return cx('rounded-lg text-sm disabled:opacity-50', SIZE_CLASSES[size], VARIANT_CLASSES[variant], className)
+  return cx('rounded-full text-sm disabled:opacity-50', SIZE_CLASSES[size], VARIANT_CLASSES[variant], className)
 }

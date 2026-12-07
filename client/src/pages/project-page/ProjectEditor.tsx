@@ -51,14 +51,19 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
           <ProjectLayout
             cover={<ThumbnailPicker current={initial?.thumbnailUrl} onPick={setThumbnailFile} onError={setMediaError} />}
             title={
-              <input
+              // a textarea so a long title wraps on narrow screens, but kept to one line
+              <textarea
                 aria-label="Title"
                 placeholder="Project title"
                 required
                 maxLength={100}
+                rows={1}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                className={`${TITLE_CLASS} ${EDITABLE_CLASS} block w-full bg-transparent`}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.preventDefault()
+                }}
+                onChange={(event) => setTitle(event.target.value.replace(/\n/g, ' '))}
+                className={`${TITLE_CLASS} ${EDITABLE_CLASS} field-sizing-content block w-full resize-none bg-transparent`}
               />
             }
             summary={

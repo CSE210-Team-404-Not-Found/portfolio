@@ -28,15 +28,23 @@ export function CollaboratorUpdates({ myDid, handle, rkey, project }: Collaborat
         These collaborators have changes your copy doesn't have yet.
       </p>
       <ul className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-800">
-        {updates.map((update) => (
-          <UpdateRow key={update.did} update={update} handle={handle} rkey={rkey} />
+        {updates.map((update, index) => (
+          <UpdateRow key={update.did} update={update} handle={handle} rkey={rkey} first={index === 0} />
         ))}
       </ul>
     </Dialog>
   )
 }
 
-function UpdateRow({ update, handle, rkey }: { update: CollaboratorUpdate; handle: string; rkey: string }) {
+type UpdateRowProps = {
+  update: CollaboratorUpdate
+  handle: string
+  rkey: string
+  // the dialog starts with the first review link focused rather than its close button
+  first: boolean
+}
+
+function UpdateRow({ update, handle, rkey, first }: UpdateRowProps) {
   const name = useHandleLabel(update.did)
   return (
     <li className="flex items-center justify-between gap-4 py-2">
@@ -51,6 +59,7 @@ function UpdateRow({ update, handle, rkey }: { update: CollaboratorUpdate; handl
         to="/profile/$handle/project/$rkey/review/$did"
         params={{ handle, rkey, did: update.did }}
         aria-label={`Review ${name}'s changes`}
+        data-dialog-autofocus={first ? '' : undefined}
         className={buttonClass('secondary', 'sm', 'shrink-0')}
       >
         Review
