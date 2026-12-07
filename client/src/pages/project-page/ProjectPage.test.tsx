@@ -154,6 +154,9 @@ describe('ProjectPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Bike Map' })).toBeInTheDocument()
     expect(screen.getByText('Bike racks around campus')).toBeInTheDocument()
+    expect(document.title).toBe('Bike Map · @alice.test · ATFolio')
+    // visitors are told whose project it is
+    expect(await screen.findByRole('link', { name: '@alice.test' })).toHaveAttribute('href', '/profile/alice.test')
     // the description shows without having to edit
     expect(screen.getByText('My contribution').tagName).toBe('STRONG')
     expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull()
@@ -174,6 +177,7 @@ describe('ProjectPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Project not found' }),
     ).toBeInTheDocument()
+    expect(document.title).toBe('Project not found · ATFolio')
   })
 
   it('lets the owner edit the project and saves it to their pds', async () => {

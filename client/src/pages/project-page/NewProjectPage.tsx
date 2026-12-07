@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useAuth } from '../../auth/auth-context.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { useProfile } from '../../profile/useProfile.ts'
 import { ProjectEditor } from './ProjectEditor.tsx'
 import { editErrorMessage, useSaveProject } from '../../projects/useProject.ts'
@@ -10,6 +11,7 @@ import { editErrorMessage, useSaveProject } from '../../projects/useProject.ts'
 // /profile/:handle/project/new
 // only works on your own profile
 export function NewProjectPage() {
+  useDocumentTitle('New project')
   const { handle } = useParams({ from: '/profile/$handle/project/new' })
   const profile = useProfile(handle)
   const auth = useAuth()

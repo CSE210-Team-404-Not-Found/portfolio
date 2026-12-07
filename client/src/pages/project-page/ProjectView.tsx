@@ -22,7 +22,8 @@ export function ProjectView({
       title={
         <>
           <h1 className={TITLE_CLASS}>{project.title}</h1>
-          <ProjectCredit ownerDid={ownerDid} project={project} />
+          {/* visitors are told whose it is; on your own page that's a given */}
+          <ProjectCredit ownerDid={ownerDid} project={project} byline={!onEdit} />
         </>
       }
       summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}

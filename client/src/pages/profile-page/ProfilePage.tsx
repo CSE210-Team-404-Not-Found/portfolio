@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { EditProfileForm } from './EditProfileForm.tsx'
 import { ProfileClosing } from './ProfileClosing.tsx'
 import { ProfileFooter } from './ProfileFooter.tsx'
@@ -13,8 +14,8 @@ import { ProfileHero } from './ProfileHero.tsx'
 import { ProfileNav } from './ProfileNav.tsx'
 import { SelectedWork } from './SelectedWork.tsx'
 import type { ProfileFields } from '../../profile/profile-fields.ts'
-import { usePortfolioProfile } from '../../profile/usePortfolioProfile.ts'
-import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
+import { usePortfolioProfile, type PortfolioProfile } from '../../profile/usePortfolioProfile.ts'
+import { ProfileNotFoundError, useProfile, type Profile } from '../../profile/useProfile.ts'
 import { useProjects } from '../../projects/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
 
@@ -31,6 +32,10 @@ export function ProfilePage() {
   const { data: portfolio } = usePortfolioProfile(profile?.did)
   const auth = useAuth()
   const [editing, setEditing] = useState(false)
+  // the tab's title: their name once it's here, or why there isn't one
+  useDocumentTitle(
+    profile ? nameOf(profile, portfolio) : error instanceof ProfileNotFoundError ? 'Profile not found' : undefined,
+  )
 
   if (isPending) {
     return (
@@ -67,8 +72,7 @@ export function ProfilePage() {
 
   // bluesky gives back the handle the way it's actually spelled
   const shownHandle = profile.handle
-  // use the name from their portfolio first then bluesky and then just the handle
-  const name = portfolio?.fullName || profile.displayName || shownHandle
+  const name = nameOf(profile, portfolio)
   // same for the intro
   // portfolio is null when they haven't set one up so these fall back to bluesky
   const intro = portfolio?.description ?? profile.description
@@ -101,7 +105,13 @@ export function ProfilePage() {
       ) : (
         <>
           {isOwner && (
-            <div className="flex justify-end pt-6">
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-6">
+              {/* a nudge until they've set up their portfolio profile */}
+              {portfolio === null && (
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                  Add a headline and an intro so visitors know what you do.
+                </p>
+              )}
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 Edit profile
               </Button>
@@ -133,6 +143,11 @@ export function ProfilePage() {
       <ProfileFooter name={name} />
     </PageShell>
   )
+}
+
+// the name from their portfolio first, then bluesky, then just the handle
+function nameOf(profile: Profile, portfolio: PortfolioProfile | null | undefined) {
+  return portfolio?.fullName || profile.displayName || profile.handle
 }
 
 // the form in place of the hero, saving to the signed in user's PDS

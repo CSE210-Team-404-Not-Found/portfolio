@@ -168,7 +168,7 @@ describe('InvitePage', () => {
   it("is a not-found page when the link's did isn't one", async () => {
     renderAt(`/invite/not-a-did/${RKEY}`)
 
-    expect(await screen.findByText('Not Found')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
   })
 
   it("doesn't work for someone the inviter hasn't added", async () => {

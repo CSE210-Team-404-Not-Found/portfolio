@@ -7,6 +7,7 @@ import { useProjectCopy } from '../../collaboration/useCollaborators.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { useHandleLabel } from '../../profile/useHandleLabel.ts'
 import { useProfile } from '../../profile/useProfile.ts'
 import { useProject } from '../../projects/useProject.ts'
@@ -25,6 +26,7 @@ export function ReviewPage() {
   const theirCopy = useProjectCopy(theirDid, mine.data?.projectId)
   const theirs = useProject(theirCopy.data ? theirDid : undefined, theirCopy.data?.rkey ?? '')
   const theirName = useHandleLabel(theirDid)
+  useDocumentTitle(`Changes from ${theirName}`)
   const loading = <LoadingStatus>Loading changes…</LoadingStatus>
 
   function body() {

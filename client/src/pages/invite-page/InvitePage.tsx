@@ -4,6 +4,7 @@ import { useProjectCopy } from '../../collaboration/useCollaborators.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { useProfile } from '../../profile/useProfile.ts'
 import { useProject } from '../../projects/useProject.ts'
 import { AcceptInvite } from './AcceptInvite.tsx'
@@ -12,6 +13,7 @@ import { AcceptInvite } from './AcceptInvite.tsx'
 // someone added as a collaborator opens this link to get their own copy of the project
 // :did and :rkey point at the inviter's copy
 export function InvitePage() {
+  useDocumentTitle('Invitation')
   const { did: inviterDid, rkey } = useParams({ from: '/invite/$did/$rkey' })
   const auth = useAuth()
   const inviter = useProfile(inviterDid)

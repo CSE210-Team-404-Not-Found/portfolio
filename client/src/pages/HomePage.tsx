@@ -69,15 +69,15 @@ export function HomePage() {
             <h2 className="max-w-[21rem] text-[clamp(0.875rem,1.4vw,1.25rem)] leading-tight">
               Meet <span className="font-bold">ATFolio</span>. A portfolio maker built on AT Protocol, for all the things you do.
             </h2>
-            <p className="mt-[clamp(0.5rem,1.2vw,0.875rem)] max-w-[21rem] text-[clamp(0.7rem,0.85vw,0.8rem)] leading-relaxed text-taupe">
-              Log in with <span className="font-bold">Bluesky</span>. Bring your work together. Keep your portfolio information in your own hands.
+            <p className="mt-[clamp(0.5rem,1.2vw,0.875rem)] max-w-[21rem] text-[clamp(0.8rem,0.9vw,0.9rem)] leading-relaxed text-taupe">
+              Sign in with <span className="font-bold">Bluesky</span>. Bring your work together. Keep your portfolio information in your own hands.
             </p>
           </div>
         </div>
 
         <div className="relative z-10 mb-[clamp(1rem,2vw,1.75rem)] flex flex-wrap items-center gap-[clamp(0.75rem,2vw,1.5rem)]">
           <PortfolioLink
-            className="rounded-full bg-ink px-[clamp(0.875rem,1.5vw,1.25rem)] py-[clamp(0.4rem,0.65vw,0.55rem)] text-[clamp(0.65rem,0.75vw,0.75rem)] font-medium text-white hover:bg-ink/85"
+            className="rounded-full bg-ink px-[clamp(0.875rem,1.5vw,1.25rem)] py-[clamp(0.4rem,0.65vw,0.55rem)] text-[clamp(0.8rem,0.85vw,0.875rem)] font-medium text-white hover:bg-ink/85"
           >
             Create your portfolio ↗
           </PortfolioLink>
@@ -224,7 +224,7 @@ export function HomePage() {
         <h2 className="mt-[clamp(0.75rem,1.5vw,1.25rem)] text-heading tracking-[-0.03em]">A few easy steps to a space of your own.</h2>
         <div className="mt-[clamp(1.5rem,3vw,2.5rem)] grid gap-[clamp(1.5rem,4vw,3rem)] md:grid-cols-3">
           {[
-            ['1', 'Start with Bluesky', 'Log in through your Bluesky account. Your existing profile is your starting point.'],
+            ['1', 'Start with Bluesky', 'Sign in through your Bluesky account. Your existing profile is your starting point.'],
             ['2', 'Put your work together', 'Add a little about yourself, display your projects, and choose the work that tells your story.'],
             ['3', 'Make your introduction', 'Publish your portfolio and share it with the world. Your information stays connected to your PDS.'],
           ].map(([number, title, body]) => (
@@ -233,7 +233,7 @@ export function HomePage() {
                 {number}
               </span>
               <h3 className="mt-[clamp(0.75rem,1.5vw,1.25rem)] text-[clamp(0.9rem,1.2vw,1.125rem)] font-bold">{title}</h3>
-              <p className="mt-[clamp(0.5rem,1vw,0.875rem)] max-w-[19rem] text-[clamp(0.7rem,0.85vw,0.8rem)] leading-relaxed text-taupe">{body}</p>
+              <p className="mt-[clamp(0.5rem,1vw,0.875rem)] max-w-[19rem] text-[clamp(0.8rem,0.9vw,0.9rem)] leading-relaxed text-taupe">{body}</p>
             </article>
           ))}
         </div>
@@ -250,12 +250,12 @@ export function HomePage() {
           <div className="w-full max-w-[35rem] space-y-[clamp(1rem,2vw,1.5rem)] md:ml-auto">
             {[
               ['What is ATFolio?', 'A portfolio maker for presenting your work, built on AT Protocol. Combine different kinds of creative projects in one space.'],
-              ['Why do I log in with Bluesky?', 'Bluesky uses AT Protocol too, so you can use your existing account to get started with ATFolio.'],
+              ['Why do I sign in with Bluesky?', 'Bluesky uses AT Protocol too, so you can use your existing account to get started with ATFolio.'],
               ['What is a PDS, exactly?', 'Your personal data server is where your AT Protocol account stores information. ATFolio keeps your portfolio information there, under your account, rather than owning it for you.'],
             ].map(([question, answer]) => (
               <div key={question}>
                 <h3 className="text-[clamp(0.9rem,1.2vw,1.125rem)] font-bold">{question}</h3>
-                <p className="mt-[clamp(0.4rem,0.75vw,0.65rem)] text-[clamp(0.7rem,0.85vw,0.8rem)] leading-relaxed text-taupe">{answer}</p>
+                <p className="mt-[clamp(0.4rem,0.75vw,0.65rem)] text-[clamp(0.8rem,0.9vw,0.9rem)] leading-relaxed text-taupe">{answer}</p>
               </div>
             ))}
           </div>
@@ -275,7 +275,7 @@ export function HomePage() {
             >
               Create your portfolio with Bluesky <ArrowUpRight size={12} />
             </PortfolioLink>
-            <p className="mt-[clamp(0.5rem,1vw,0.875rem)] text-[clamp(0.5rem,0.65vw,0.65rem)] text-taupe">Connect your account. Bring your work.</p>
+            <p className="mt-[clamp(0.5rem,1vw,0.875rem)] text-label text-taupe">Connect your account. Bring your work.</p>
           </div>
         </div>
       </section>
