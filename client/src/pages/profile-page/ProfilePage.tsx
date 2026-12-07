@@ -2,6 +2,7 @@ import type { DidString } from '@atproto/lex'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { ShareButton } from '../../components/ShareButton.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
@@ -104,19 +105,22 @@ export function ProfilePage() {
         />
       ) : (
         <>
-          {isOwner && (
-            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-6">
-              {/* a nudge until they've set up their portfolio profile */}
-              {portfolio === null && (
-                <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                  Add a headline and an intro so visitors know what you do.
-                </p>
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-6">
+            {/* a nudge until they've set up their portfolio profile */}
+            {isOwner && portfolio === null && (
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                Add a headline and an intro so visitors know what you do.
+              </p>
+            )}
+            <div className="flex gap-2">
+              <ShareButton title={name} />
+              {isOwner && (
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                  Edit profile
+                </Button>
               )}
-              <Button variant="secondary" onClick={() => setEditing(true)}>
-                Edit profile
-              </Button>
             </div>
-          )}
+          </div>
           <ProfileHero
             name={name}
             jobTitle={portfolio?.jobTitle}

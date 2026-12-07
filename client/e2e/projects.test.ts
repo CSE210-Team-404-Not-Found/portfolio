@@ -4,7 +4,7 @@
 import { expect, test } from './coverage.ts'
 import { ALICE, createProject, pngFile, signIn, uniqueTitle } from './steps.ts'
 
-test('makes a project with media, which its page and the profile read back from the PDS', async ({ page }) => {
+test('makes a project with media, which its page and the profile read back from the PDS', async ({ context, page }) => {
   test.slow()
   await signIn(page, ALICE)
   const title = uniqueTitle('Bike Map')
@@ -27,6 +27,12 @@ test('makes a project with media, which its page and the profile read back from 
   await expect(page.getByText('Bike racks around campus')).toBeVisible()
   await expect(page.getByText('Where to park a bike on campus.')).toBeVisible()
   await expect(page.locator('main img[src*="com.atproto.sync.getBlob"]')).toHaveCount(2)
+
+  // sharing copies the page's address
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Share' }).click()
+  await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url())
 
   // The profile lists it, with its thumbnail.
   await page.getByRole('link', { name: `Back to @${ALICE}` }).click()

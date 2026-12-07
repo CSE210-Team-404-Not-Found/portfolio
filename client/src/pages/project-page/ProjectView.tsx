@@ -1,4 +1,5 @@
 import type { DidString } from '@atproto/lex'
+import { ShareButton } from '../../components/ShareButton.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { ProjectCredit } from './ProjectCredit.tsx'
 import { COVER_CLASS, ProjectDescription, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
@@ -28,11 +29,14 @@ export function ProjectView({
       }
       summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}
       action={
-        onEdit && (
-          <Button variant="secondary" className="shrink-0" onClick={onEdit}>
-            Edit project
-          </Button>
-        )
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <ShareButton title={project.title} />
+          {onEdit && (
+            <Button variant="secondary" onClick={onEdit}>
+              Edit project
+            </Button>
+          )}
+        </div>
       }
     >
       <ProjectDescription content={project.document} />
