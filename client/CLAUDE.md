@@ -41,6 +41,7 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 
 - Style with Tailwind utility classes. Don't add new CSS files or inline `style` objects unless Tailwind can't do it.
 - Don't create wrapper components just to bundle classes; extract a component only when it has real reuse.
+- Buttons, text fields, error and loading lines, page messages and the page `<main>` already are shared components in `src/components/ui/`. Use them instead of writing the classes out again.
 - Keep class lists readable; group layout, spacing, then visual classes.
 - `dark:` variants only apply under a `.dark` class (see `index.css`), and nothing sets it yet. The design is light-only for now, so don't rely on the OS theme.
 

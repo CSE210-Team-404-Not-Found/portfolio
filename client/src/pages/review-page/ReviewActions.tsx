@@ -1,12 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { mergeEditCounts, type EditComparison } from '../../collaboration/edit-counts.ts'
 import { useKeepMine, useTakeChanges } from '../../collaboration/review/useReviewActions.ts'
+import { Button } from '../../components/ui/Button.tsx'
+import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { editErrorMessage, type ProjectContent } from '../project-page/useProject.ts'
-
-const PRIMARY_BUTTON =
-  'rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900'
-const SECONDARY_BUTTON =
-  'rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800'
 
 type ReviewActionsProps = {
   myDid: string
@@ -57,29 +54,28 @@ export function ReviewActions(props: ReviewActionsProps) {
       )}
 
       {error && (
-        <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+        <ErrorMessage className="mb-4">
           {editErrorMessage(error, "Couldn't save your project. Check your connection and try again.")}
-        </p>
+        </ErrorMessage>
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={takeTheirs} disabled={busy} className={PRIMARY_BUTTON}>
+        <Button variant="primary" onClick={takeTheirs} disabled={busy}>
           {comparison === 'diverged' ? 'Take theirs' : 'Take their changes'}
-        </button>
+        </Button>
         {comparison === 'diverged' && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => keepMine.mutate(mergedEdits, { onSuccess: backToProject })}
             disabled={busy}
-            className={SECONDARY_BUTTON}
           >
             Keep mine
-          </button>
+          </Button>
         )}
         {/* writes nothing */}
-        <button type="button" onClick={backToProject} disabled={busy} className={SECONDARY_BUTTON}>
+        <Button variant="secondary" onClick={backToProject} disabled={busy}>
           Not now
-        </button>
+        </Button>
       </div>
     </div>
   )

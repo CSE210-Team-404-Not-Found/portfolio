@@ -1,6 +1,10 @@
 import { useParams } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { Button } from '../../components/ui/Button.tsx'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
+import { PageMessage } from '../../components/ui/PageMessage.tsx'
+import { PageShell } from '../../components/ui/PageShell.tsx'
 import { EditProfileForm } from './EditProfileForm.tsx'
 import { ProfileClosing } from './ProfileClosing.tsx'
 import { ProfileFooter } from './ProfileFooter.tsx'
@@ -11,6 +15,9 @@ import { usePortfolioProfile } from '../../profile/usePortfolioProfile.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { useProjects } from '../../profile/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
+
+// wider than the other pages, to fit the two-column hero and the project grid
+const SHELL_CLASS = 'max-w-5xl py-8 sm:px-6'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in
@@ -26,10 +33,8 @@ export function ProfilePage() {
 
   if (isPending) {
     return (
-      <PageShell>
-        <p role="status" className="py-12 text-neutral-600 dark:text-neutral-400">
-          Loading profile…
-        </p>
+      <PageShell className={SHELL_CLASS}>
+        <LoadingStatus className="py-12">Loading profile…</LoadingStatus>
       </PageShell>
     )
   }
@@ -37,13 +42,10 @@ export function ProfilePage() {
   // handle doesn't belong to any account
   if (error instanceof ProfileNotFoundError) {
     return (
-      <PageShell>
-        <div className="py-12">
-          <h1 className="text-2xl font-semibold">Profile not found</h1>
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-            There's no account with the handle @{handle}. Check the spelling and try again.
-          </p>
-        </div>
+      <PageShell className={SHELL_CLASS}>
+        <PageMessage className="py-12" title="Profile not found">
+          There's no account with the handle @{handle}. Check the spelling and try again.
+        </PageMessage>
       </PageShell>
     )
   }
@@ -51,19 +53,12 @@ export function ProfilePage() {
   // anything else like bluesky's server being down
   if (error) {
     return (
-      <PageShell>
+      <PageShell className={SHELL_CLASS}>
         <div className="py-12">
-          <h1 className="text-2xl font-semibold">Couldn't load this profile</h1>
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-            Something went wrong reaching the profile server.
-          </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="mt-4 rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
+          <PageMessage title="Couldn't load this profile">Something went wrong reaching the profile server.</PageMessage>
+          <Button variant="secondary" className="mt-4" onClick={() => void refetch()}>
             Try again
-          </button>
+          </Button>
         </div>
       </PageShell>
     )
@@ -81,7 +76,7 @@ export function ProfilePage() {
   const isOwner = auth.status === 'signed-in' && auth.session.did === profile.did
 
   return (
-    <PageShell>
+    <PageShell className={SHELL_CLASS}>
       <ProfileNav name={name} email={portfolio?.email} />
       {editing ? (
         <EditProfileForm
@@ -111,13 +106,9 @@ export function ProfilePage() {
         <>
           {isOwner && (
             <div className="flex justify-end pt-6">
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-              >
+              <Button variant="secondary" onClick={() => setEditing(true)}>
                 Edit profile
-              </button>
+              </Button>
             </div>
           )}
           <ProfileHero
@@ -146,8 +137,4 @@ export function ProfilePage() {
       <ProfileFooter name={name} />
     </PageShell>
   )
-}
-
-function PageShell({ children }: { children: ReactNode }) {
-  return <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">{children}</main>
 }

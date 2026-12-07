@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useCollaboratorUpdates, type CollaboratorUpdate } from '../../../collaboration/useCollaborators.ts'
+import { buttonClass } from '../../../components/ui/button-class.ts'
+import { Dialog } from '../../../components/ui/Dialog.tsx'
 import { useProfile } from '../../../profile/useProfile.ts'
-import { EditorDialog } from '../editor/EditorDialog.tsx'
 import type { ProjectContent } from '../useProject.ts'
 
 type CollaboratorUpdatesProps = {
@@ -21,7 +22,7 @@ export function CollaboratorUpdates({ myDid, handle, rkey, project }: Collaborat
   if (closed || updates.length === 0) return null
 
   return (
-    <EditorDialog title="Collaborators made changes" onClose={() => setClosed(true)}>
+    <Dialog title="Collaborators made changes" onClose={() => setClosed(true)}>
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
         These collaborators have changes your copy doesn't have yet.
       </p>
@@ -30,7 +31,7 @@ export function CollaboratorUpdates({ myDid, handle, rkey, project }: Collaborat
           <UpdateRow key={update.did} update={update} handle={handle} rkey={rkey} />
         ))}
       </ul>
-    </EditorDialog>
+    </Dialog>
   )
 }
 
@@ -50,7 +51,7 @@ function UpdateRow({ update, handle, rkey }: { update: CollaboratorUpdate; handl
         to="/profile/$handle/project/$pid/review/$did"
         params={{ handle, pid: rkey, did: update.did }}
         aria-label={`Review ${name}'s changes`}
-        className="shrink-0 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+        className={buttonClass('secondary', 'sm', 'shrink-0')}
       >
         Review
       </Link>

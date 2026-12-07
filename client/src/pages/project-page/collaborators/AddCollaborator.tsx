@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useAccountSearch } from '../../../collaboration/useAccountSearch.ts'
+import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
+import { TextField } from '../../../components/ui/TextField.tsx'
 
 type AddCollaboratorProps = {
   // people who shouldn't show up in the results
@@ -17,20 +19,15 @@ export function AddCollaborator({ hiddenDids, saving, onAdd }: AddCollaboratorPr
 
   return (
     <div className="mt-6">
-      <label className="block">
-        <span className="text-sm font-medium">Add a collaborator</span>
-        <input
-          type="search"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Search by name or handle"
-          className="mt-1 w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
-        />
-      </label>
+      <TextField
+        label="Add a collaborator"
+        type="search"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="Search by name or handle"
+      />
 
-      {search.isError && (
-        <p className="mt-2 text-sm text-red-600 dark:text-red-400">Couldn't search. Try again.</p>
-      )}
+      {search.isError && <ErrorMessage className="mt-2">Couldn't search. Try again.</ErrorMessage>}
 
       {results.length > 0 && (
         <ul className="mt-2 rounded-lg border border-neutral-200 dark:border-neutral-800">
