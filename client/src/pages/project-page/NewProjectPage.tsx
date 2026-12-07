@@ -33,15 +33,15 @@ export function NewProjectPage() {
           Sign in as @{handle} to add a project here.
         </p>
       ) : (
-        <CreateProject did={ownerDid} handle={handle} />
+        <CreateProject ownerDid={ownerDid} handle={handle} />
       )}
     </PageShell>
   )
 }
 
 // an empty editor that saves a new project, then opens its page
-function CreateProject({ did, handle }: { did: DidString; handle: string }) {
-  const save = useSaveProject(did)
+function CreateProject({ ownerDid, handle }: { ownerDid: DidString; handle: string }) {
+  const save = useSaveProject(ownerDid)
   const navigate = useNavigate()
 
   return (
@@ -54,7 +54,7 @@ function CreateProject({ did, handle }: { did: DidString; handle: string }) {
       }
       onSave={(draft) =>
         save.mutate(draft, {
-          onSuccess: (pid) => void navigate({ to: '/profile/$handle/project/$pid', params: { handle, pid } }),
+          onSuccess: (rkey) => void navigate({ to: '/profile/$handle/project/$rkey', params: { handle, rkey } }),
         })
       }
       onCancel={() => void navigate({ to: '/profile/$handle', params: { handle } })}

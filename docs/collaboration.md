@@ -22,7 +22,7 @@ credited only when two people list each other.
 | `client/src/pages/project-page/collaborators/` | Collaborators section, its rows and search, the updates popup |
 | `client/src/pages/project-page/ProjectCredit.tsx` | "with @carol, …" under a project's title |
 | `client/src/pages/invite-page/` | `/invite/$did/$rkey` |
-| `client/src/pages/review-page/` | `/profile/$handle/project/$pid/review/$did` |
+| `client/src/pages/review-page/` | `/profile/$handle/project/$rkey/review/$did` |
 
 Only `collaboration/review/version-diff.ts` imports `diff`. To change how differences
 are shown, replace that file and `pages/review-page/VersionDiffView.tsx`.
@@ -33,9 +33,9 @@ are shown, replace that file and `pages/review-page/VersionDiffView.tsx`.
 
 | Route | Page | What's shown |
 |---|---|---|
-| `/profile/$handle/project/$pid` | `ProjectPage` | Everyone: the project with its credit line. The owner, while not editing: also the Collaborators section and the updates popup |
+| `/profile/$handle/project/$rkey` | `ProjectPage` | Everyone: the project with its credit line. The owner, while not editing: also the Collaborators section and the updates popup |
 | `/invite/$did/$rkey` | `InvitePage` | The invited person: preview and accept. `$did/$rkey` is the inviter's copy |
-| `/profile/$handle/project/$pid/review/$did` | `ReviewPage` | The owner of `$pid`: the diff against `$did`'s copy, plus Take/Keep |
+| `/profile/$handle/project/$rkey/review/$did` | `ReviewPage` | The owner of `$rkey`: the diff against `$did`'s copy, plus Take/Keep |
 
 All three are registered in `client/src/router.ts`.
 

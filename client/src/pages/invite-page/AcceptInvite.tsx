@@ -43,7 +43,7 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle }: Acc
     const collaborators = dids.map((did) => ({ did, invitedAt }))
     accept.mutate(collaborators, {
       // open your new copy
-      onSuccess: (pid) => void navigate({ to: '/profile/$handle/project/$pid', params: { handle: myHandle, pid } }),
+      onSuccess: (copyRkey) => void navigate({ to: '/profile/$handle/project/$rkey', params: { handle: myHandle, rkey: copyRkey } }),
     })
   }
 

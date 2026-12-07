@@ -48,8 +48,8 @@ function UpdateRow({ update, handle, rkey }: { update: CollaboratorUpdate; handl
         )}
       </div>
       <Link
-        to="/profile/$handle/project/$pid/review/$did"
-        params={{ handle, pid: rkey, did: update.did }}
+        to="/profile/$handle/project/$rkey/review/$did"
+        params={{ handle, rkey, did: update.did }}
         aria-label={`Review ${name}'s changes`}
         className={buttonClass('secondary', 'sm', 'shrink-0')}
       >

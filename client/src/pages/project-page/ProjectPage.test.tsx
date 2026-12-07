@@ -6,7 +6,7 @@ import { renderAt } from '../../test/render-at.tsx'
 
 const DID = 'did:plc:alice'
 const PDS = 'https://pds.example.com'
-// project ids are tids
+// rkeys are tids
 const RKEY = '3lbrealbike2a'
 const NEW_RKEY = '3lbnewprojaaa'
 const PROJECT_URI = `at://${DID}/com.at-folio.project/${RKEY}`

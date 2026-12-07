@@ -2,7 +2,7 @@ import type { DidString } from '@atproto/lex'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
-import { INVALID_HANDLE } from '../auth/handle.ts'
+import { handleOrDid, INVALID_HANDLE } from '../auth/handle.ts'
 import { useProfile } from '../profile/useProfile.ts'
 
 /**
@@ -67,15 +67,12 @@ function SignedInUser({ did, handle }: { did: DidString; handle: string }) {
   // The handle can be unconfirmed (e.g. its server is briefly down); fall back to the display name.
   const label = handle === INVALID_HANDLE ? (profile?.displayName ?? 'Your account') : `@${handle}`
 
-  // The profile route takes a handle or a did; use the did when the handle is unconfirmed.
-  const profileId = handle === INVALID_HANDLE ? did : handle
-
   return (
     // The menu opens on hover, and on keyboard focus anywhere inside (focus-within).
     <div className="group relative">
       <Link
         to="/profile/$handle"
-        params={{ handle: profileId }}
+        params={{ handle: handleOrDid({ did, handle }) }}
         className="flex items-center gap-3 rounded-full py-1 pr-1 pl-3 hover:bg-neutral-100 dark:hover:bg-neutral-800"
       >
         <span className="text-sm">{label}</span>

@@ -14,8 +14,8 @@ export function ProjectCard({ handle, project, index }: ProjectCardProps) {
 
   return (
     <Link
-      to="/profile/$handle/project/$pid"
-      params={{ handle, pid: project.rkey }}
+      to="/profile/$handle/project/$rkey"
+      params={{ handle, rkey: project.rkey }}
       className="group block h-full"
     >
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-900">
