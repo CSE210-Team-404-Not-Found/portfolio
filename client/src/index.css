@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* dark: styles only apply under a .dark class, which nothing sets yet: the header and
+   landing page are designed for light only, and the pages follow the body's colours */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-canvas: #f8f6f2;
   --color-surface: #fffefc;
@@ -17,7 +21,7 @@
 
 @layer base {
   body {
-    @apply m-0 bg-canvas font-sans text-body text-ink antialiased;
+    @apply m-0 bg-canvas font-sans text-ink antialiased;
   }
 
   button,
