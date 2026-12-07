@@ -1,18 +1,19 @@
 import { Client, getBlobCidString, type BlobRef, type DidString } from '@atproto/lex'
+import { rkeyOf } from '../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
-import { hydrateDocument, uploadDocument } from '../pages/project-page/editor/media.ts'
-import { signedInClient } from '../profile/pds-client.ts'
-import { getPdsUrl } from '../profile/resolve-pds.ts'
+import { hydrateDocument, uploadDocument } from '../projects/media.ts'
+import { signedInClient } from '../atproto/pds-client.ts'
+import { getPdsUrl } from '../atproto/resolve-pds.ts'
 
 /** How many files have been copied so far, for a progress bar. */
 export type CopyProgress = { done: number; total: number }
 
 type CopyProjectOptions = {
   // whose copy to copy from
-  fromDid: string
+  fromDid: DidString
   fromRkey: string
   // the signed in user, who gets the copy
-  myDid: string
+  myDid: DidString
   // the collaborator list to save on the copy
   collaborators: Collaborator[]
   onProgress: (progress: CopyProgress) => void
@@ -41,7 +42,7 @@ export async function copyProject({
   edits,
 }: CopyProjectOptions) {
   const from = new Client(await getPdsUrl(fromDid))
-  const original = (await from.get(projectLexicon, { repo: fromDid as DidString, rkey: fromRkey })).value
+  const original = (await from.get(projectLexicon, { repo: fromDid, rkey: fromRkey })).value
   const me = await signedInClient(myDid)
 
   // the files your copy already has, so they can be reused instead of uploaded
@@ -58,7 +59,7 @@ export async function copyProject({
   onProgress({ done, total })
 
   async function download(ref: BlobRef) {
-    return (await from.getBlob(fromDid as DidString, getBlobCidString(ref))).body
+    return (await from.getBlob(fromDid, getBlobCidString(ref))).body
   }
   async function upload(blob: Blob) {
     return (await me.uploadBlob(blob)).body.blob
@@ -98,6 +99,5 @@ export async function copyProject({
     return intoRkey
   }
   const { uri } = await me.create(projectLexicon, copy)
-  // the uri ends in the rkey (at://did/collection/rkey)
-  return uri.split('/').pop()!
+  return rkeyOf(uri)
 }

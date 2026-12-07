@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
@@ -23,7 +24,7 @@ vi.mock('../../auth/oauth-client.ts', () => ({
   restoreOAuthSession: async (did: string) => ({ did, fetchHandler: sessionFetch }),
 }))
 
-function signedInAs(did: string): Auth {
+function signedInAs(did: DidString): Auth {
   return {
     status: 'signed-in',
     session: { did, handle: 'someone.test' },
@@ -89,7 +90,7 @@ afterEach(() => {
 })
 
 describe('ProfilePage', () => {
-  it('shows the name', async () => {
+  it('shows the name, and names the tab after it', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
@@ -220,6 +221,18 @@ describe('ProfilePage', () => {
     renderAt('/profile/alice.test')
 
     expect(await screen.findByText('No projects yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add your first project' })).toBeNull()
+  })
+
+  it('invites you to add your first project and set up your profile on your own empty page', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' }, [])
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    expect(await screen.findByRole('link', { name: 'Add your first project' })).toHaveAttribute(
+      'href',
+      '/profile/alice.test/project/new',
+    )
+    expect(screen.getByText('Add a headline and an intro so visitors know what you do.')).toBeInTheDocument()
   })
 
   it('still shows the profile when the projects fail to load', async () => {
@@ -247,6 +260,8 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
+    // but anyone can pass the page on
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'New project' })).not.toBeInTheDocument()
   })
 

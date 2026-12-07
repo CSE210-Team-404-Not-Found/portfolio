@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/core'
-import { projectExtensions } from './extensions.ts'
+import { projectExtensions } from '../../../projects/document-schema.ts'
 import { LinkDialog } from './LinkDialog.tsx'
 
 let editor: Editor

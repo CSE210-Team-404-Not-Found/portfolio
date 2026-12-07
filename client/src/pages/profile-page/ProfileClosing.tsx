@@ -14,7 +14,7 @@ export function ProfileClosing({ handle, email }: { handle: string; email?: stri
         href={email ? `mailto:${email}` : `https://bsky.app/profile/${handle}`}
         target="_blank"
         rel="noreferrer"
-        className="shrink-0 rounded-lg bg-neutral-900 px-6 py-3 text-sm text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
+        className="shrink-0 rounded-full bg-neutral-900 px-6 py-3 text-sm text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
       >
         {email ? 'Email ↗' : 'Say hi on Bluesky ↗'}
       </a>

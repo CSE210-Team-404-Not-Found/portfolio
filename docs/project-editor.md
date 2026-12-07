@@ -3,6 +3,13 @@
 A project still needs a title and a short summary. Its thumbnail and description
 are optional. The public page uses the same warm palette as the rest of ATFolio.
 
+The editor uses the shared `useProjectEditor`, `FormattingControls`,
+`ThumbnailPicker`, `SaveBar`, audio recorder and JSON-file helpers in
+`pages/project-page/editor/`. Document schemas, media nodes, section helpers and
+PDS media handling live in `projects/`, so record writes and collaboration use
+the same document format as the editor. Page actions use the shared UI components;
+sharing and browser tab titles are unchanged.
+
 ## Sections
 
 Design Notes is made from sections with editable titles. Authors can add, reorder

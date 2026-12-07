@@ -1,55 +1,60 @@
+import type { DidString } from '@atproto/lex'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
+import { PageMessage } from '../../components/ui/PageMessage.tsx'
+import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
 import { CollaboratorUpdates } from './collaborators/CollaboratorUpdates.tsx'
-import { ProjectCredit } from './ProjectCredit.tsx'
 import { ProjectEditor } from './ProjectEditor.tsx'
-import { splitHeroModel } from './editor/sections.ts'
-import { COVER_CLASS, ProjectDescription, ProjectLayout, ProjectModelVisual, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
+import { ProjectView } from './ProjectView.tsx'
 import {
   editErrorMessage,
   useDeleteProject,
   useProject,
   useSaveProject,
   type ProjectContent,
-} from './useProject.ts'
+} from '../../projects/useProject.ts'
 
-// /profile/:handle/project/:pid
+// /profile/:handle/project/:rkey
 // anyone can see this page, and the owner can edit it in place
 export function ProjectPage() {
-  const { handle, pid } = useParams({ from: '/profile/$handle/project/$pid' })
+  const { handle, rkey } = useParams({ from: '/profile/$handle/project/$rkey' })
   // the url has their handle but the record is looked up by did
   const profile = useProfile(handle)
-  const did = profile.data?.did
-  const project = useProject(did, pid)
+  const ownerDid = profile.data?.did
+  const project = useProject(ownerDid, rkey)
   const auth = useAuth()
   const [editing, setEditing] = useState(false)
+  useDocumentTitle(project.data === null ? 'Project not found' : project.data && `${project.data.title} · @${handle}`)
 
   // you can only edit your own projects
-  const isOwner = auth.status === 'signed-in' && auth.session.did === did
+  const isOwner = auth.status === 'signed-in' && auth.session.did === ownerDid
 
   function body() {
     // no account or no project with that rkey both end up here
     if (profile.error instanceof ProfileNotFoundError || project.data === null) {
-      return <h1 className="mt-4 text-3xl font-semibold">Project not found</h1>
+      return (
+        <PageMessage className="mt-4" title="Project not found">
+          There's no project at this address. It may have been deleted.
+        </PageMessage>
+      )
     }
     if (profile.error || project.isError) {
-      return <h1 className="mt-4 text-3xl font-semibold">Couldn't load this project</h1>
+      return <PageMessage className="mt-4" title="Couldn't load this project" />
     }
-    if (!project.data) {
-      return (
-        <p role="status" className="mt-4 text-neutral-600 dark:text-neutral-400">
-          Loading project…
-        </p>
-      )
+    // the did comes with the profile, so until then the project can't have loaded either
+    if (!ownerDid || !project.data) {
+      return <LoadingStatus className="mt-4">Loading project…</LoadingStatus>
     }
     if (editing && isOwner) {
       return (
         <EditProject
-          did={did}
-          rkey={pid}
+          ownerDid={ownerDid}
+          rkey={rkey}
           handle={handle}
           project={project.data}
           onDone={() => setEditing(false)}
@@ -59,7 +64,7 @@ export function ProjectPage() {
     return (
       <>
         <ProjectView
-          ownerDid={did!}
+          ownerDid={ownerDid}
           project={project.data}
           onEdit={isOwner ? () => setEditing(true) : undefined}
         />
@@ -67,12 +72,12 @@ export function ProjectPage() {
         {isOwner && (
           <>
             <CollaboratorsSection
-              myDid={did!}
-              rkey={pid}
+              myDid={ownerDid}
+              rkey={rkey}
               projectId={project.data.projectId}
               collaborators={project.data.collaborators}
             />
-            <CollaboratorUpdates myDid={did!} handle={handle} rkey={pid} project={project.data} />
+            <CollaboratorUpdates myDid={ownerDid} handle={handle} rkey={rkey} project={project.data} />
           </>
         )}
       </>
@@ -80,7 +85,7 @@ export function ProjectPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-10 lg:px-12">
+    <PageShell className="max-w-7xl py-8 md:px-10 lg:px-12">
       <Link
         to="/profile/$handle"
         params={{ handle }}
@@ -89,70 +94,31 @@ export function ProjectPage() {
         ← Back to @{handle}
       </Link>
       {body()}
-    </main>
-  )
-}
-
-export function ProjectView({
-  ownerDid,
-  project,
-  onEdit,
-}: {
-  // whose copy of the project this is
-  ownerDid: string
-  project: ProjectContent
-  // only there on your own projects
-  onEdit?: () => void
-}) {
-  const presentation = splitHeroModel(project.document, !!project.thumbnailUrl)
-  return (
-    <ProjectLayout
-      cover={project.thumbnailUrl ? <img src={project.thumbnailUrl} alt="" className={COVER_CLASS} /> : presentation.hero ? <ProjectModelVisual node={presentation.hero} /> : undefined}
-      title={
-        <>
-          <h1 className={TITLE_CLASS}>{project.title}</h1>
-          <ProjectCredit ownerDid={ownerDid} project={project} />
-        </>
-      }
-      summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}
-      action={
-        onEdit && (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="shrink-0 rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
-            Edit project
-          </button>
-        )
-      }
-    >
-      <ProjectDescription content={presentation.document} />
-    </ProjectLayout>
+    </PageShell>
   )
 }
 
 // the same page with everything editable, after clicking Edit project
 function EditProject({
-  did,
+  ownerDid,
   rkey,
   handle,
   project,
   onDone,
 }: {
-  did?: string
+  ownerDid: DidString
   rkey: string
   handle: string
   project: ProjectContent
   onDone: () => void
 }) {
-  const save = useSaveProject(did, rkey)
-  const remove = useDeleteProject(did, rkey)
+  const save = useSaveProject(ownerDid, rkey)
+  const remove = useDeleteProject(ownerDid, rkey)
   const navigate = useNavigate()
 
   const error =
-    (save.error && editErrorMessage(save.error, "Couldn't save the project. Check your connection and try again.")) ||
-    (remove.error && editErrorMessage(remove.error, "Couldn't delete the project. Check your connection and try again."))
+    (save.error && editErrorMessage(save.error, "Couldn't save the project.")) ||
+    (remove.error && editErrorMessage(remove.error, "Couldn't delete the project."))
 
   return (
     <ProjectEditor

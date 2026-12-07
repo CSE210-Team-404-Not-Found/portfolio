@@ -39,6 +39,30 @@ afterEach(() => {
 })
 
 describe('ProjectEditor', () => {
+  it('keeps a new thumbnail across preview and editing, and supplies its MIME type when the file picker omits it', () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:new-thumbnail')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const { onSave } = renderEditor()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New project' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'A project with a cover' } })
+    fireEvent.change(screen.getByLabelText('Thumbnail'), {
+      target: { files: [new File(['png'], 'download.PNG')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:new-thumbnail')
+    expect(revoke).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:new-thumbnail')
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+    expect(onSave.mock.calls[0][0].thumbnailFile).toMatchObject({ name: 'download.PNG', type: 'image/png' })
+  })
+
+  it('keeps the title on one line', () => {
+    renderEditor()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Bike\nMap' } })
+    expect(screen.getByLabelText('Title')).toHaveValue('Bike Map')
+  })
+
   it('hands back the title, summary, description, and thumbnail', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:thumb')
     const { onSave } = renderEditor()

@@ -2,16 +2,17 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
-// a modal for the link and video forms
-// escape or clicking outside closes it
-export function EditorDialog({
+// a modal with a title and a close button; escape and clicking outside close it too
+export function Dialog({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  wide?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -37,7 +38,7 @@ export function EditorDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className="m-auto w-full max-w-md rounded-xl bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/40 dark:bg-neutral-900 dark:text-neutral-100"
+      className={`m-auto w-full rounded-xl bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/40 dark:bg-neutral-900 dark:text-neutral-100 ${wide ? 'max-w-[min(94vw,80rem)]' : 'max-w-md'}`}
     >
       <div className="p-5">
         <header className="mb-4 flex items-center justify-between">

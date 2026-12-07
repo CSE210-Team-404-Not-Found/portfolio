@@ -1,15 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Editor } from '@tiptap/core'
 import { Box, Download, FileUp, ImagePlus, Mic, Square, Video } from 'lucide-react'
-import {
-  EditorError,
-  insertMediaFile,
-  insertMediaNode,
-  MAX_MEDIA_SIZE,
-  readDataUrl,
-  walkDocument,
-} from './media.ts'
-import { importProjectJson } from './import-project-json.ts'
+import { LoadingStatus } from '../../../components/ui/LoadingStatus.tsx'
+import { EditorError, messageOf, readDataUrl } from '../../../projects/media.ts'
+import { insertMediaFile, insertMediaNode } from './insert-media.ts'
+import { downloadJson, importJson } from './json-file.ts'
+import { useAudioRecorder } from './useAudioRecorder.ts'
 import { VideoDialog } from './VideoDialog.tsx'
 
 type MediaControlsProps = {
@@ -21,34 +17,20 @@ type MediaControlsProps = {
   onError: (message: string | undefined) => void
 }
 
-const MAX_RECORDING_MS = 120_000
-
 const buttonClass =
   'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:hover:bg-neutral-800'
 
-function messageOf(error: unknown, fallback: string) {
-  return error instanceof EditorError ? error.message : fallback
-}
-
 export function MediaControls({ editor, disabled, busy, onBusyChange, onError }: MediaControlsProps) {
-  const [recording, setRecording] = useState(false)
   const [videoDialogOpen, setVideoDialogOpen] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
   const modelInput = useRef<HTMLInputElement>(null)
   const jsonInput = useRef<HTMLInputElement>(null)
-  const recorder = useRef<MediaRecorder | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const mounted = useRef(true)
-
-  // leaving the page stops the microphone
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-      clearTimeout(timer.current)
-      if (recorder.current?.state === 'recording') recorder.current.stop()
-    }
-  }, [])
+  const { recording, start: startRecording, stop: stopRecording } = useAudioRecorder({
+    onRecorded: async (audio) =>
+      insertMediaNode(editor, { type: 'audioRecording', attrs: { src: await readDataUrl(audio) } }),
+    onBusyChange,
+    onError,
+  })
 
   // runs a media task with the editor marked busy, and shows what went wrong
   async function withBusy(task: () => Promise<void>, fallback: string) {
@@ -59,100 +41,13 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
     } catch (error) {
       onError(messageOf(error, fallback))
     } finally {
-      if (mounted.current) onBusyChange(false)
+      onBusyChange(false)
     }
   }
 
   function addFile(file?: File) {
     if (!file) return
     void withBusy(() => insertMediaFile(editor, file), 'Could not add this file.')
-  }
-
-  async function startRecording() {
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      onError('Microphone recording is unavailable in this browser. Try Chrome or Safari.')
-      return
-    }
-    onBusyChange(true)
-    onError(undefined)
-    let stream: MediaStream
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch (error) {
-      onBusyChange(false)
-      onError(
-        error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'Microphone access was denied. You can allow it and try again.'
-          : 'Could not start recording. Check your microphone.',
-      )
-      return
-    }
-    if (!mounted.current) {
-      stream.getTracks().forEach((track) => track.stop())
-      return
-    }
-
-    const mimeType = [
-      'audio/webm;codecs=opus',
-      'audio/webm',
-      'audio/mp4',
-      'audio/ogg;codecs=opus',
-    ].find((type) => MediaRecorder.isTypeSupported?.(type))
-    const active = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
-    recorder.current = active
-    const chunks: Blob[] = []
-    let size = 0
-    let failed = false
-    active.ondataavailable = (event) => {
-      if (event.data.size) {
-        chunks.push(event.data)
-        size += event.data.size
-      }
-      if (size > MAX_MEDIA_SIZE && active.state === 'recording') active.stop()
-    }
-    active.onerror = () => {
-      failed = true
-    }
-    active.onstop = async () => {
-      clearTimeout(timer.current)
-      stream.getTracks().forEach((track) => track.stop())
-      recorder.current = null
-      if (!mounted.current) return
-      setRecording(false)
-      try {
-        const audio = new Blob(chunks, { type: active.mimeType || chunks[0]?.type })
-        if (failed || !audio.size) throw new EditorError('No audio was recorded. Please try again.')
-        if (audio.size > MAX_MEDIA_SIZE) {
-          throw new EditorError('Recording exceeds 10 MB. Try a shorter recording.')
-        }
-        insertMediaNode(editor, { type: 'audioRecording', attrs: { src: await readDataUrl(audio) } })
-      } catch (error) {
-        onError(messageOf(error, 'Could not insert audio.'))
-      } finally {
-        onBusyChange(false)
-      }
-    }
-    active.start(1000)
-    timer.current = setTimeout(() => {
-      if (active.state === 'recording') active.stop()
-    }, MAX_RECORDING_MS)
-    setRecording(true)
-  }
-
-
-  function downloadJson() {
-    const content = editor.getJSON()
-    walkDocument(content, (node) => {
-      if (node.attrs) delete node.attrs.mediaCid
-    })
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }),
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'portfolio.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const locked = disabled || busy
@@ -168,7 +63,7 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
           type="button"
           // stays clickable while recording so you can stop it
           disabled={disabled || (busy && !recording)}
-          onClick={() => (recording ? recorder.current?.stop() : void startRecording())}
+          onClick={() => (recording ? stopRecording() : void startRecording())}
           className={buttonClass}
         >
           {recording ? <Square size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
@@ -190,11 +85,16 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
         </button>
         <button type="button" disabled={locked} onClick={() => jsonInput.current?.click()} className={buttonClass}
           onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = locked ? 'none' : 'copy' }}
-          onDrop={(event) => { event.preventDefault(); event.stopPropagation(); const file = event.dataTransfer.files[0]; if (file && !locked) void withBusy(() => importProjectJson(editor, file), 'Could not import this document.') }}>
+          onDrop={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            const file = event.dataTransfer.files[0]
+            if (file && !locked) void withBusy(() => importJson(editor, file), 'Could not import this document.')
+          }}>
           <FileUp size={18} aria-hidden="true" />
           Import JSON
         </button>
-        <button type="button" disabled={locked} onClick={downloadJson} className={buttonClass}>
+        <button type="button" disabled={locked} onClick={() => downloadJson(editor)} className={buttonClass}>
           <Download size={18} aria-hidden="true" />
           Download JSON
         </button>
@@ -231,7 +131,7 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
             if (file) {
               void withBusy(async () => {
                 try {
-                  await importProjectJson(editor, file)
+                  await importJson(editor, file)
                 } catch (error) {
                   // the draft is left as it was
                   throw new EditorError(`Could not import: ${messageOf(error, 'unexpected error.')}`)
@@ -244,9 +144,9 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
       </div>
       {videoDialogOpen && <VideoDialog editor={editor} onClose={() => setVideoDialogOpen(false)} />}
       {busy && (
-        <p role="status" className="basis-full px-2 pb-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <LoadingStatus className="basis-full px-2 pb-1 text-sm">
           {recording ? 'Recording… Stop when you’re done (maximum 2 minutes).' : 'Preparing media…'}
-        </p>
+        </LoadingStatus>
       )}
     </>
   )

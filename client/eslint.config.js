@@ -19,4 +19,22 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // pages are the top layer: nothing outside them imports from them
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/pages/**', 'src/router.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/pages/**'],
+              message: 'Pages are the top layer. Move shared code into a feature folder instead.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])

@@ -24,6 +24,7 @@ import {
 import type { AuthError, AuthErrorKind, AuthSession } from './auth-context.ts'
 import { buildClientMetadata, OAUTH_SCOPE } from './client-metadata.ts'
 import { AuthFailure, authError } from './errors.ts'
+import { INVALID_HANDLE } from './handle.ts'
 
 /**
  * Turns the handle the user types into their DID. Browsers can't make the DNS
@@ -62,9 +63,6 @@ const handleResolver: HandleResolver = {
     return did
   },
 }
-
-/** The atproto stand-in for a handle that doesn't match its account. */
-const INVALID_HANDLE = 'handle.invalid'
 
 type SessionDeletedListener = (did: string, error: AuthError | undefined) => void
 const sessionDeletedListeners = new Set<SessionDeletedListener>()

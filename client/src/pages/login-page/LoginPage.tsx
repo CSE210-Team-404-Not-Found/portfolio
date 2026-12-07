@@ -2,8 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from '@tanstack/react-router'
 import { useAuth } from '../../auth/auth-context.ts'
 import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../../auth/handle.ts'
+import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
+import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 
 export function LoginPage() {
+  useDocumentTitle('Sign in')
   const auth = useAuth()
   const [input, setInput] = useState('')
   // A typo caught here, before anything is sent. Errors from sign-in itself come from useAuth().
@@ -28,7 +32,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
+    <PageShell className="flex max-w-sm flex-col justify-center py-12">
       <h1 className="text-2xl font-semibold">Sign in to ATFolio</h1>
       <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
         Use your Bluesky or other AT Protocol handle. You'll enter your password on your account's
@@ -55,11 +59,7 @@ export function LoginPage() {
           aria-describedby={error ? 'handle-error' : undefined}
           className="rounded-lg border border-neutral-300 bg-transparent px-3 py-2 outline-none focus:border-neutral-900 disabled:opacity-60 aria-invalid:border-red-500 dark:border-neutral-700 dark:focus:border-neutral-100 dark:aria-invalid:border-red-400"
         />
-        {error && (
-          <p id="handle-error" role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        {error && <ErrorMessage id="handle-error">{error}</ErrorMessage>}
         <button
           type="submit"
           disabled={busy}
@@ -80,6 +80,6 @@ export function LoginPage() {
           Create one on Bluesky
         </a>
       </p>
-    </main>
+    </PageShell>
   )
 }

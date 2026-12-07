@@ -20,6 +20,9 @@ declare global {
 }
 
 export const test = base.extend({
+  // Where network.ts started the client.
+  // eslint-disable-next-line no-empty-pattern
+  baseURL: async ({}, provide) => provide(process.env.E2E_BASE_URL),
   // Named `provide`, not Playwright's usual `use`, which the React hooks lint
   // rule mistakes for React's `use`.
   context: async ({ context }, provide) => {

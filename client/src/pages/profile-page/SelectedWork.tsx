@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { Project } from '../../profile/useProjects.ts'
+import type { Project } from '../../projects/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
 import { ProjectArrangement } from './ProjectArrangement.tsx'
+import { Button } from '../../components/ui/Button.tsx'
+import { buttonClass } from '../../components/ui/button-class.ts'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 
 type SelectedWorkProps = {
   handle: string
@@ -43,13 +46,13 @@ export function SelectedWork({
         {isOwner && (
           <div className="flex flex-wrap items-center gap-3">
             {!arranging && onSaveOrder && !failed && projects && projects.length > 1 && (
-              <button type="button" onClick={() => { setSaved(false); setArranging(true) }} className="rounded-lg border border-warm-gray px-4 py-2 text-sm text-ink hover:bg-warm-gray">Arrange projects</button>
+              <Button variant="secondary" onClick={() => { setSaved(false); setArranging(true) }}>Arrange projects</Button>
             )}
             {!arranging && (
               <Link
                 to="/profile/$handle/project/new"
                 params={{ handle }}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                className={buttonClass('secondary')}
               >
                 New project
               </Link>
@@ -67,7 +70,7 @@ export function SelectedWork({
           onSave={async (order) => { await onSaveOrder(order); setSaved(true) }}
           onDone={() => setArranging(false)}
         />
-      ) : <ProjectList handle={handle} projects={projects} failed={failed} />}
+      ) : <ProjectList handle={handle} projects={projects} failed={failed} isOwner={isOwner} />}
       {isOwner && saved && <p role="status" className="mt-4 text-sm text-taupe">Project order saved.</p>}
       {/* goes back up to the intro like the link under the grid in figma */}
       <a
@@ -84,20 +87,22 @@ function ProjectList({
   handle,
   projects,
   failed,
-}: Pick<SelectedWorkProps, 'handle' | 'projects' | 'failed'>) {
+  isOwner,
+}: Pick<SelectedWorkProps, 'handle' | 'projects' | 'failed' | 'isOwner'>) {
   // the rest of the profile still shows even if the projects don't load
   if (failed) {
     return <p className="mt-2 text-neutral-600 dark:text-neutral-400">Couldn't load projects.</p>
   }
   if (!projects) {
-    return (
-      <p role="status" className="mt-2 text-neutral-600 dark:text-neutral-400">
-        Loading projects…
-      </p>
-    )
+    return <LoadingStatus className="mt-2">Loading projects…</LoadingStatus>
   }
   if (projects.length === 0) {
-    return <p className="mt-2 text-neutral-600 dark:text-neutral-400">No projects yet.</p>
+    return (
+      <p className="mt-2 text-neutral-600 dark:text-neutral-400">
+        No projects yet.{' '}
+        {isOwner && <><Link to="/profile/$handle/project/new" params={{ handle }} className="font-medium underline underline-offset-4">Add your first project</Link>{' '}to start your portfolio.</>}
+      </p>
+    )
   }
   return (
     <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2">

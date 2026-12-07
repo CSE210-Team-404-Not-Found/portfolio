@@ -28,8 +28,10 @@ product Cloudflare recommends for new applications over Pages.
 `client/wrangler.jsonc` names the Worker `portfolio`, points it at `dist`,
 and serves `index.html` for unknown paths so client-side routing works. The
 `deploy` job builds the client and runs `wrangler deploy` on every
-`client-v*` tag (ADR-0005). The site is at
-https://portfolio.atfolio.workers.dev.
+`client-v*` tag (ADR-0005). The site is at https://at-folio.com, a custom
+domain of the Worker; https://portfolio.atfolio.workers.dev is the Worker's
+own address, where sign-in doesn't work because the OAuth client is tied to
+the custom domain.
 
 One-time setup:
 
@@ -38,9 +40,12 @@ One-time setup:
 2. An API token from the "Edit Cloudflare Workers" template, with the zone
    row removed. Store it and the Account ID as `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` in a CircleCI context named `Cloudflare`.
-3. For a custom domain, move the domain's DNS to Cloudflare, then add it
-   under the Worker's Settings > Domains & Routes. Choose the host name
-   before the OAuth sign-in work, because the redirect URI depends on it.
+3. The custom domain. `at-folio.com` is registered at GoDaddy with its
+   nameservers pointed at the Cloudflare zone, which holds the DNS. The
+   Worker's Domains tab lists `at-folio.com` and `www.at-folio.com`, and a
+   redirect rule on the zone sends `www` to the apex. `VITE_APP_URL` in
+   `client/.env.production` is the apex, so the OAuth client id and the
+   sign-in redirect only work there.
 
 ### Consequences
 

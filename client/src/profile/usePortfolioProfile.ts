@@ -1,9 +1,10 @@
 import { Client, type DidString } from '@atproto/lex'
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
+import { getRecordIfExists } from '../atproto/records.ts'
 import profileLexicon, { type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
-import { getBlobUrl } from './blob-url.ts'
-import { isRecordNotFound } from './pds-client.ts'
-import { getPdsUrl } from './resolve-pds.ts'
+import { queryKeys } from '../query/keys.ts'
+import { getBlobUrl } from '../atproto/blob-url.ts'
+import { getPdsUrl } from '../atproto/resolve-pds.ts'
 
 // a link as the page and the edit form use it
 export type ProfileLink = { label: string; url: string }
@@ -11,25 +12,21 @@ export type ProfileLink = { label: string; url: string }
 // what the page shows, with the avatar turned into a url
 export type PortfolioProfile = Omit<ProfileRecord, '$type' | 'avatar'> & { avatarUrl?: string }
 
-/** Loads someone's portfolio profile (not their bluesky one) from their PDS. */
-export function usePortfolioProfile(did: string | undefined) {
+/** Loads someone's portfolio profile record from their PDS, or null if they haven't made one. */
+async function loadPortfolioProfile(did: DidString): Promise<PortfolioProfile | null> {
+  const pdsUrl = await getPdsUrl(did)
+  // there's only ever one so it always lives at rkey "self"
+  const record = await getRecordIfExists(new Client(pdsUrl), profileLexicon, { repo: did })
+  // they have a bluesky account but haven't set up a portfolio yet
+  if (!record) return null
+  const { avatar, ...rest } = record
+  return { ...rest, avatarUrl: avatar && getBlobUrl(pdsUrl, did, avatar) }
+}
+
+/** Someone's portfolio profile (not their Bluesky one). Waits for the did, which comes from their Bluesky profile. */
+export function usePortfolioProfile(did: DidString | undefined) {
   return useQuery({
-    queryKey: ['portfolioProfile', did],
-    queryFn: async (): Promise<PortfolioProfile | null> => {
-      const pdsUrl = await getPdsUrl(did!)
-      try {
-        // there's only ever one so it always lives at rkey "self"
-        const { value } = await new Client(pdsUrl).get(profileLexicon, { repo: did as DidString })
-        const { avatar, ...rest } = value
-        return { ...rest, avatarUrl: avatar && getBlobUrl(pdsUrl, did!, avatar) }
-      } catch (error) {
-        // they have a bluesky account but haven't set up a portfolio yet
-        if (isRecordNotFound(error)) return null
-        throw error
-      }
-    },
-    // the did comes from their bluesky profile so wait until that has loaded
-    enabled: !!did,
-    staleTime: 5 * 60 * 1000,
+    queryKey: queryKeys.portfolioProfile(did),
+    queryFn: did ? () => loadPortfolioProfile(did) : skipToken,
   })
 }

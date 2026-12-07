@@ -1,4 +1,5 @@
 import { Node } from '@tiptap/core'
+import { buttonClass } from '../components/ui/button-class.ts'
 import type { DOMOutputSpec } from '@tiptap/pm/model'
 
 const sizes = { compact: '16rem', standard: '24rem', large: '36rem' } as const
@@ -67,7 +68,7 @@ export const ProjectModel = Node.create({
       const reset = document.createElement('button')
       reset.type = 'button'
       reset.textContent = 'Reset view'
-      reset.className = 'rounded-full border border-warm-gray bg-surface px-3 py-1.5 text-xs text-ink hover:border-taupe'
+      reset.className = buttonClass('secondary', 'sm')
       reset.addEventListener('click', () => {
         viewer.setAttribute('camera-orbit', '0deg 75deg auto')
         viewer.setAttribute('camera-target', 'auto auto auto')

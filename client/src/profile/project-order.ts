@@ -1,4 +1,4 @@
-import type { Project } from './useProjects.ts'
+import type { Project } from '../projects/useProjects.ts'
 
 /** Keep the chosen projects first, ignoring old/deleted keys and duplicates. */
 export function orderProjects(projects: Project[], savedOrder?: string[]): Project[] {

@@ -22,7 +22,7 @@ credited only when two people list each other.
 | `client/src/pages/project-page/collaborators/` | Collaborators section, its rows and search, the updates popup |
 | `client/src/pages/project-page/ProjectCredit.tsx` | "with @carol, …" under a project's title |
 | `client/src/pages/invite-page/` | `/invite/$did/$rkey` |
-| `client/src/pages/review-page/` | `/profile/$handle/project/$pid/review/$did` |
+| `client/src/pages/review-page/` | `/profile/$handle/project/$rkey/review/$did` |
 
 Only `collaboration/review/version-diff.ts` imports `diff`. To change how differences
 are shown, replace that file and `pages/review-page/VersionDiffView.tsx`.
@@ -33,15 +33,15 @@ are shown, replace that file and `pages/review-page/VersionDiffView.tsx`.
 
 | Route | Page | What's shown |
 |---|---|---|
-| `/profile/$handle/project/$pid` | `ProjectPage` | Everyone: the project with its credit line. The owner, while not editing: also the Collaborators section and the updates popup |
+| `/profile/$handle/project/$rkey` | `ProjectPage` | Everyone: the project with its credit line. The owner, while not editing: also the Collaborators section and the updates popup |
 | `/invite/$did/$rkey` | `InvitePage` | The invited person: preview and accept. `$did/$rkey` is the inviter's copy |
-| `/profile/$handle/project/$pid/review/$did` | `ReviewPage` | The owner of `$pid`: the diff against `$did`'s copy, plus Take/Keep |
+| `/profile/$handle/project/$rkey/review/$did` | `ReviewPage` | The owner of `$rkey`: the diff against `$did`'s copy, plus Take/Keep |
 
 All three are registered in `client/src/router.ts`.
 
 ### Where the data comes from
 
-`useProject(did, rkey)` in `pages/project-page/useProject.ts` is the only hook that
+`useProject(did, rkey)` in `projects/useProject.ts` is the only hook that
 loads a copy for display. It's where `collaborators`, `projectId` and `edits` enter the
 UI, as fields of `ProjectContent`. Components pass those values down. Other people's
 copies come from `projectCopyQuery` (see "One shared query" below).
@@ -206,7 +206,7 @@ Used by accepting an invite (creates a new record) and by taking changes
 - **Taking changes replaces your whole content.** It doesn't merge field by field.
   The diff on the review page is only for display.
 
-`uploadDocument` in `pages/project-page/editor/media.ts` is shared by saving and
+`uploadDocument` in `projects/media.ts` is shared by saving and
 copying. When saving, it runs before the thumbnail upload, so a description that's too
 large fails before anything else is uploaded.
 
@@ -224,6 +224,8 @@ still rejected.
 - **The router percent-encodes the DID** (`did%3Aplc%3A…`). That's fine: it's decoded
   when matched. The link is built with `router.buildLocation` plus
   `window.location.origin`.
+- **A `$did` that isn't a DID doesn't match the route** (checked in `router.ts`), so a
+  mangled link is a not-found page, and everything past the router gets a `DidString`.
 - **The inviter must list you,** or the page says "This invite isn't for you." This is
   what makes forwarded links useless.
 - **The accept list:** the inviter is always included and can't be unticked. Of the
@@ -250,8 +252,8 @@ the Collaborators section. Tests that look up a collaborator by name use
 - **Where it runs:** only on your own project page, while not editing. It isn't on
   your profile page yet. Add it there if the check turns out fast enough.
 - **Whose changes are considered:** only **joined** collaborators.
-- **The popup** reuses `EditorDialog`. Closing it is component state, so it comes back
-  after a reload.
+- **The popup** reuses the shared `Dialog` from `client/src/components/ui/`. Closing it
+  is component state, so it comes back after a reload.
 - **The review page refuses** anyone you don't list, or who doesn't list you back.
 - **What the diff compares:** `documentToText` turns a description into plain text,
   one block per paragraph. Media becomes labels like `[Image: Map]`, and captions
@@ -261,7 +263,7 @@ the Collaborators section. Tests that look up a collaborator by name use
   words are unchanged. Media URLs, blob references and section IDs are left out,
   since each copy points at its own owner's PDS. See [Project editor](project-editor.md).
 - **Thumbnails** are compared by the `cid` in their URL. This depends on the URL format
-  in `profile/blob-url.ts`.
+  in `atproto/blob-url.ts`.
 - **Keep mine** writes only the merged `edits`. Your content is unchanged.
 
 ## Behaviour that's easy to mistake for a bug

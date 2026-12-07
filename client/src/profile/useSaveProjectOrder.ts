@@ -1,14 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { DidString } from '@atproto/lex'
 import profileLexicon, { type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
-import { isRecordNotFound, signedInClient } from './pds-client.ts'
+import { signedInClient } from '../atproto/pds-client.ts'
+import { isRecordNotFound } from '../atproto/records.ts'
+import { queryKeys } from '../query/keys.ts'
 import type { PortfolioProfile } from './usePortfolioProfile.ts'
 
 /** Sorting belongs to your portfolio, not the shared content of each project. */
-export function useSaveProjectOrder(did: string | undefined, fallbackName: string) {
+export function useSaveProjectOrder(did: DidString | undefined, fallbackName: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (order: string[]) => {
-      const client = await signedInClient(did!)
+      if (!did) throw new Error('Sign in to arrange your projects.')
+      const client = await signedInClient(did)
       let existing: Partial<ProfileRecord> = {}
       let cid: string | undefined
       try {
@@ -29,12 +33,12 @@ export function useSaveProjectOrder(did: string | undefined, fallbackName: strin
       return record
     },
     onSuccess: async (record) => {
-      queryClient.setQueryData<PortfolioProfile | null>(['portfolioProfile', did], (current) => ({
+      queryClient.setQueryData<PortfolioProfile | null>(queryKeys.portfolioProfile(did), (current) => ({
         ...current,
         fullName: current?.fullName ?? record.fullName,
         projectOrder: record.projectOrder,
       }))
-      await queryClient.invalidateQueries({ queryKey: ['portfolioProfile', did] })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.portfolioProfile(did) })
     },
   })
 }

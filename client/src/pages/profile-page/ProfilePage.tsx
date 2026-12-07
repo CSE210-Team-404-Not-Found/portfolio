@@ -1,18 +1,29 @@
+import type { DidString } from '@atproto/lex'
 import { useParams } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { ShareButton } from '../../components/ShareButton.tsx'
+import { Button } from '../../components/ui/Button.tsx'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
+import { PageMessage } from '../../components/ui/PageMessage.tsx'
+import { PageShell } from '../../components/ui/PageShell.tsx'
+import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { EditProfileForm } from './EditProfileForm.tsx'
 import { ProfileClosing } from './ProfileClosing.tsx'
 import { ProfileFooter } from './ProfileFooter.tsx'
 import { ProfileHero } from './ProfileHero.tsx'
 import { ProfileNav } from './ProfileNav.tsx'
 import { SelectedWork } from './SelectedWork.tsx'
-import { usePortfolioProfile } from '../../profile/usePortfolioProfile.ts'
-import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
-import { useProjects } from '../../profile/useProjects.ts'
+import type { ProfileFields } from '../../profile/profile-fields.ts'
+import { usePortfolioProfile, type PortfolioProfile } from '../../profile/usePortfolioProfile.ts'
+import { ProfileNotFoundError, useProfile, type Profile } from '../../profile/useProfile.ts'
+import { useProjects } from '../../projects/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
-import { orderProjects } from '../../profile/project-order.ts'
 import { useSaveProjectOrder } from '../../profile/useSaveProjectOrder.ts'
+import { orderProjects } from '../../profile/project-order.ts'
+
+// wider than the other pages, to fit the two-column hero and the project grid
+const SHELL_CLASS = 'max-w-5xl py-8 sm:px-6'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in
@@ -23,17 +34,18 @@ export function ProfilePage() {
   const projects = useProjects(profile?.did)
   const portfolioQuery = usePortfolioProfile(profile?.did)
   const portfolio = portfolioQuery.data
-  const auth = useAuth()
-  const save = useSavePortfolioProfile(profile?.did)
   const saveOrder = useSaveProjectOrder(profile?.did, profile?.displayName || profile?.handle || handle)
+  const auth = useAuth()
   const [editing, setEditing] = useState(false)
+  // the tab's title: their name once it's here, or why there isn't one
+  useDocumentTitle(
+    profile ? nameOf(profile, portfolio) : error instanceof ProfileNotFoundError ? 'Profile not found' : undefined,
+  )
 
   if (isPending) {
     return (
-      <PageShell>
-        <p role="status" className="py-12 text-neutral-600 dark:text-neutral-400">
-          Loading profile…
-        </p>
+      <PageShell className={SHELL_CLASS}>
+        <LoadingStatus className="py-12">Loading profile…</LoadingStatus>
       </PageShell>
     )
   }
@@ -41,13 +53,10 @@ export function ProfilePage() {
   // handle doesn't belong to any account
   if (error instanceof ProfileNotFoundError) {
     return (
-      <PageShell>
-        <div className="py-12">
-          <h1 className="text-2xl font-semibold">Profile not found</h1>
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-            There's no account with the handle @{handle}. Check the spelling and try again.
-          </p>
-        </div>
+      <PageShell className={SHELL_CLASS}>
+        <PageMessage className="py-12" title="Profile not found">
+          There's no account with the handle @{handle}. Check the spelling and try again.
+        </PageMessage>
       </PageShell>
     )
   }
@@ -55,28 +64,20 @@ export function ProfilePage() {
   // anything else like bluesky's server being down
   if (error) {
     return (
-      <PageShell>
+      <PageShell className={SHELL_CLASS}>
         <div className="py-12">
-          <h1 className="text-2xl font-semibold">Couldn't load this profile</h1>
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-            Something went wrong reaching the profile server.
-          </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="mt-4 rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
+          <PageMessage title="Couldn't load this profile">Something went wrong reaching the profile server.</PageMessage>
+          <Button variant="secondary" className="mt-4" onClick={() => void refetch()}>
             Try again
-          </button>
+          </Button>
         </div>
       </PageShell>
     )
   }
 
   // bluesky gives back the handle the way it's actually spelled
-  const shownHandle = profile.handle ?? handle
-  // use the name from their portfolio first then bluesky and then just the handle
-  const name = portfolio?.fullName || profile.displayName || shownHandle
+  const shownHandle = profile.handle
+  const name = nameOf(profile, portfolio)
   // same for the intro
   // portfolio is null when they haven't set one up so these fall back to bluesky
   const intro = portfolio?.description ?? profile.description
@@ -85,10 +86,11 @@ export function ProfilePage() {
   const isOwner = auth.status === 'signed-in' && auth.session.did === profile.did
 
   return (
-    <PageShell>
+    <PageShell className={SHELL_CLASS}>
       <ProfileNav name={name} email={portfolio?.email} />
       {editing ? (
-        <EditProfileForm
+        <EditProfile
+          did={profile.did}
           // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
           initial={{
             fullName: name,
@@ -103,27 +105,26 @@ export function ProfilePage() {
             links: portfolio?.links ?? [],
             workSubtitle: portfolio?.workSubtitle ?? '',
           }}
-          saving={save.isPending}
-          failed={save.isError}
-          onSave={(fields) => save.mutate(fields, { onSuccess: () => setEditing(false) })}
-          onCancel={() => {
-            save.reset()
-            setEditing(false)
-          }}
+          onDone={() => setEditing(false)}
         />
       ) : (
         <>
-          {isOwner && (
-            <div className="flex justify-end pt-6">
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-              >
-                Edit profile
-              </button>
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-6">
+            {/* a nudge until they've set up their portfolio profile */}
+            {isOwner && portfolio === null && (
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                Add a headline and an intro so visitors know what you do.
+              </p>
+            )}
+            <div className="flex gap-2">
+              <ShareButton title={name} />
+              {isOwner && (
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                  Edit profile
+                </Button>
+              )}
             </div>
-          )}
+          </div>
           <ProfileHero
             name={name}
             jobTitle={portfolio?.jobTitle}
@@ -143,7 +144,7 @@ export function ProfilePage() {
         handle={shownHandle}
         name={name}
         subtitle={portfolio?.workSubtitle}
-        projects={projects.data && orderProjects(projects.data, portfolio?.projectOrder)}
+        projects={portfolioQuery.isPending ? undefined : projects.data && orderProjects(projects.data, portfolio?.projectOrder)}
         failed={projects.isError}
         isOwner={isOwner}
         onSaveOrder={isOwner && portfolioQuery.isSuccess ? saveOrder.mutateAsync : undefined}
@@ -154,6 +155,22 @@ export function ProfilePage() {
   )
 }
 
-function PageShell({ children }: { children: ReactNode }) {
-  return <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+// the name from their portfolio first, then bluesky, then just the handle
+function nameOf(profile: Profile, portfolio: PortfolioProfile | null | undefined) {
+  return portfolio?.fullName || profile.displayName || profile.handle
+}
+
+// the form in place of the hero, saving to the signed in user's PDS
+function EditProfile({ did, initial, onDone }: { did: DidString; initial: ProfileFields; onDone: () => void }) {
+  const save = useSavePortfolioProfile(did)
+
+  return (
+    <EditProfileForm
+      initial={initial}
+      saving={save.isPending}
+      failed={save.isError}
+      onSave={(fields) => save.mutate(fields, { onSuccess: onDone })}
+      onCancel={onDone}
+    />
+  )
 }

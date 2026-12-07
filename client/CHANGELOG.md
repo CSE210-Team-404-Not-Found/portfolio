@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.5.1...client-v0.6.0) (2026-12-07)
+
+
+### Features
+
+* **client:** add a share button to profiles and projects ([#77](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/77)) ([1f5cec7](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/1f5cec7dba00d0f6c0ca81ce012b56631f8a8620))
+* **client:** move the app to at-folio.com ([#79](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/79)) ([34659b8](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/34659b80cf18424eeb7b523863729882c8802b72))
+
+
+### Bug Fixes
+
+* **client:** polish the pages' type, titles, palette and empty states ([#76](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/76)) ([2bf79e4](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/2bf79e40dcf847e6d0c20683d831238e9a619c54))
+
 ## [0.5.1](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.5.0...client-v0.5.1) (2026-12-06)
 
 

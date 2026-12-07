@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
@@ -5,7 +6,7 @@ import { renderAt } from '../../test/render-at.tsx'
 
 const DID = 'did:plc:alice'
 const PDS = 'https://pds.example.com'
-// project ids are tids
+// rkeys are tids
 const RKEY = '3lbrealbike2a'
 const NEW_RKEY = '3lbnewprojaaa'
 const PROJECT_URI = `at://${DID}/com.at-folio.project/${RKEY}`
@@ -38,7 +39,7 @@ vi.mock('../../auth/oauth-client.ts', () => ({
   restoreOAuthSession: async (did: string) => ({ did, fetchHandler }),
 }))
 
-function signedInAs(did: string): Auth {
+function signedInAs(did: DidString): Auth {
   return {
     status: 'signed-in',
     session: { did, handle: 'alice.test' },
@@ -153,6 +154,9 @@ describe('ProjectPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Bike Map' })).toBeInTheDocument()
     expect(screen.getByText('Bike racks around campus')).toBeInTheDocument()
+    expect(document.title).toBe('Bike Map · @alice.test · ATFolio')
+    // visitors are told whose project it is
+    expect(await screen.findByRole('link', { name: '@alice.test' })).toHaveAttribute('href', '/profile/alice.test')
     // the description shows without having to edit
     expect(screen.getByText('My contribution').tagName).toBe('STRONG')
     expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull()
@@ -162,6 +166,7 @@ describe('ProjectPage', () => {
     )
     // not their project so no editing, and their collaborator list is private
     expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Collaborators' })).toBeNull()
   })
 
@@ -173,6 +178,7 @@ describe('ProjectPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Project not found' }),
     ).toBeInTheDocument()
+    expect(document.title).toBe('Project not found · ATFolio')
   })
 
   it('lets the owner edit the project and saves it to their pds', async () => {

@@ -1,10 +1,9 @@
+import type { DidString } from '@atproto/lex'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
+import { handleOrDid, INVALID_HANDLE } from '../auth/handle.ts'
 import { useProfile } from '../profile/useProfile.ts'
-
-/** The handle atproto reports when it can't confirm an account's handle. */
-const INVALID_HANDLE = 'handle.invalid'
 
 /**
  * True when the page was loaded by the sign-in redirect, which puts its result
@@ -24,7 +23,7 @@ export function Header() {
   return (
     <header className="border-b border-ink/0">
       <div className="mx-auto flex h-12 w-full items-center justify-between px-6 md:px-8 lg:w-[80vw] lg:px-0">
-        <Link to="/" className="text-label font-bold tracking-[-0.02em]">
+        <Link to="/" className="text-sm font-bold tracking-[-0.02em]">
           ATFolio
         </Link>
         {auth.status === 'signed-out' && (
@@ -54,7 +53,7 @@ export function Header() {
             to="/login"
             className="rounded-full bg-ink px-4 py-1.5 text-label font-medium text-white hover:bg-ink/85"
           >
-            Log in with Bluesky ↗
+            Sign in with Bluesky ↗
           </Link>
         )}
       </div>
@@ -62,21 +61,18 @@ export function Header() {
   )
 }
 
-function SignedInUser({ did, handle }: { did: string; handle: string }) {
+function SignedInUser({ did, handle }: { did: DidString; handle: string }) {
   const { signOut } = useAuth()
   const { data: profile } = useProfile(did)
   // The handle can be unconfirmed (e.g. its server is briefly down); fall back to the display name.
   const label = handle === INVALID_HANDLE ? (profile?.displayName ?? 'Your account') : `@${handle}`
-
-  // The profile route takes a handle or a did; use the did when the handle is unconfirmed.
-  const profileId = handle === INVALID_HANDLE ? did : handle
 
   return (
     // The menu opens on hover, and on keyboard focus anywhere inside (focus-within).
     <div className="group relative">
       <Link
         to="/profile/$handle"
-        params={{ handle: profileId }}
+        params={{ handle: handleOrDid({ did, handle }) }}
         className="flex items-center gap-3 rounded-full py-1 pr-1 pl-3 hover:bg-neutral-100 dark:hover:bg-neutral-800"
       >
         <span className="text-sm">{label}</span>

@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import type { Main as ProjectRecord } from '../lexicons/com/at-folio/project.ts'
 
 /**
@@ -11,7 +12,7 @@ const DAY_IN_MS = 24 * 60 * 60 * 1000
 const PENDING_REMINDER_DAYS = 7
 
 /** Pass in their copy of the project, or null if they don't have one. */
-export function getCollaborationStatus(theirCopy: ProjectRecord | null, myDid: string): CollaborationStatus {
+export function getCollaborationStatus(theirCopy: ProjectRecord | null, myDid: DidString): CollaborationStatus {
   const listsMe = theirCopy?.collaborators?.some((collaborator) => collaborator.did === myDid)
   return listsMe ? 'joined' : 'pending'
 }

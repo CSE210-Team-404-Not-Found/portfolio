@@ -1,10 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Eye, ImageUp, Pencil, Plus } from 'lucide-react'
-import { EditorError, MAX_IMAGE_SIZE, validateMedia } from './editor/media.ts'
+import { Eye, Pencil, Plus } from 'lucide-react'
+import { messageOf, validateMedia } from '../../projects/media.ts'
+import { Button } from '../../components/ui/Button.tsx'
+import { SaveBar } from './editor/SaveBar.tsx'
+import { ThumbnailPicker } from './editor/ThumbnailPicker.tsx'
+import { EDITABLE_CLASS } from './editor/useProjectEditor.ts'
 import { SectionEditor } from './editor/SectionEditor.tsx'
-import { hasVisibleContent, joinProjectSections, splitProjectSections, splitHeroModel, type ProjectSection } from './editor/sections.ts'
+import { hasVisibleContent, joinProjectSections, splitProjectSections, splitHeroModel, type ProjectSection } from '../../projects/sections.ts'
 import { COVER_CLASS, ProjectDescription, ProjectLayout, ProjectModelVisual, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
-import type { ProjectContent, ProjectDraft } from './useProject.ts'
+import type { ProjectContent, ProjectDraft } from '../../projects/useProject.ts'
 
 type ProjectEditorProps = {
   initial?: ProjectContent
@@ -14,10 +18,6 @@ type ProjectEditorProps = {
   onCancel: () => void
   onDelete?: () => void
 }
-const THUMBNAIL_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-const EDITABLE_CLASS = '-m-2 rounded-lg p-2 outline-1 outline-warm-gray outline-dashed hover:outline-beige focus:outline-solid focus:outline-taupe'
-const secondaryButtonClass = 'rounded-full border border-warm-gray px-4 py-2 text-sm text-ink hover:bg-warm-gray disabled:opacity-50'
-
 export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDelete }: ProjectEditorProps) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [summary, setSummary] = useState(initial?.summary ?? '')
@@ -28,20 +28,10 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
   const [thumbnailPreview, setThumbnailPreview] = useState<string>()
   const [mediaError, setMediaError] = useState<string>()
   const [preview, setPreview] = useState(false)
-  const [thumbnailDrag, setThumbnailDrag] = useState(false)
   const mediaBusy = busyIds.length > 0
   const document = joinProjectSections(sections)
 
   useEffect(() => () => { if (thumbnailPreview) URL.revokeObjectURL(thumbnailPreview) }, [thumbnailPreview])
-
-  function chooseThumbnail(file?: File) {
-    if (!file) return
-    if (!THUMBNAIL_TYPES.has(file.type) && !(file.type === '' && /\.(png|jpe?g|webp|gif)$/i.test(file.name))) return setMediaError('Choose a JPEG, PNG, WebP, or GIF thumbnail.')
-    if (file.size > MAX_IMAGE_SIZE) return setMediaError('Thumbnails must be 1 MB or smaller.')
-    setMediaError(undefined)
-    setThumbnailFile(file)
-    setThumbnailPreview(URL.createObjectURL(file))
-  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -52,7 +42,7 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
       validateMedia(document)
       onSave({ title, summary, document, thumbnailFile })
     } catch (cause) {
-      setMediaError(cause instanceof EditorError ? cause.message : 'Could not prepare this project. Please try again.')
+      setMediaError(messageOf(cause, 'Could not prepare this project. Please try again.'))
     }
   }
 
@@ -86,17 +76,10 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
   const shownError = mediaError ?? error
   const thumbnail = (
     <div>
-      <label
-        onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = saving ? 'none' : 'copy'; if (!saving) setThumbnailDrag(true) }}
-        onDragLeave={() => setThumbnailDrag(false)}
-        onDrop={(event) => { event.preventDefault(); event.stopPropagation(); setThumbnailDrag(false); if (!saving) chooseThumbnail(event.dataTransfer.files[0]) }}
-        className={`group relative block cursor-pointer rounded-2xl focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-taupe ${thumbnailDrag ? 'ring-2 ring-taupe' : ''}`}>
-        {cover ? <>
-          <img src={cover} alt="Project thumbnail" className={COVER_CLASS} />
-          <span className="absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-full bg-ink/80 px-3 py-2 text-xs text-white group-hover:bg-ink"><ImageUp size={16} aria-hidden="true" /> Change thumbnail</span>
-        </> : <span className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-beige bg-surface px-5 py-8 text-center text-sm text-taupe group-hover:bg-warm-gray/40"><ImageUp size={24} aria-hidden="true" />Add a thumbnail or drop an image (optional, up to 1 MB)</span>}
-        <input type="file" aria-label="Thumbnail" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { chooseThumbnail(event.target.files?.[0]); event.target.value = '' }} className="sr-only" />
-      </label>
+      <ThumbnailPicker current={cover} disabled={saving} onError={setMediaError} onPick={(file) => {
+        setThumbnailFile(file)
+        setThumbnailPreview(URL.createObjectURL(file))
+      }} />
       {!cover && <p className="mt-3 text-xs leading-relaxed text-taupe">Without a cover image, your first 3D model becomes the main visual.</p>}
     </div>
   )
@@ -104,12 +87,12 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
     <form onSubmit={handleSubmit} aria-label="Edit project">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-warm-gray py-4">
         <div><p className="font-mono text-xs uppercase tracking-widest text-taupe">Your project</p><p className="mt-1 text-sm text-taupe">A space for the story behind your work.</p></div>
-        <button type="button" onClick={() => setPreview(!preview)} disabled={saving || mediaBusy} className={`${secondaryButtonClass} inline-flex items-center gap-2`}>{preview ? <Pencil size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{preview ? 'Back to editing' : 'Preview'}</button>
+        <Button variant="secondary" onClick={() => setPreview(!preview)} disabled={saving || mediaBusy} className="inline-flex items-center gap-2">{preview ? <Pencil size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{preview ? 'Back to editing' : 'Preview'}</Button>
       </div>
       <fieldset disabled={saving} className="min-w-0">
         <ProjectLayout
           cover={preview ? cover ? <img src={cover} alt="Project thumbnail" className={COVER_CLASS} /> : presentation.hero && <ProjectModelVisual node={presentation.hero} /> : thumbnail}
-          title={preview ? <h1 className={TITLE_CLASS}>{title || 'Untitled project'}</h1> : <input aria-label="Title" placeholder="Project title" required maxLength={100} value={title} onChange={(event) => setTitle(event.target.value)} className={`${TITLE_CLASS} ${EDITABLE_CLASS} block w-full bg-transparent`} />}
+          title={preview ? <h1 className={TITLE_CLASS}>{title || 'Untitled project'}</h1> : <textarea aria-label="Title" placeholder="Project title" required maxLength={100} rows={1} value={title} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => setTitle(event.target.value.replace(/\n/g, ' '))} className={`${TITLE_CLASS} ${EDITABLE_CLASS} field-sizing-content block w-full resize-none bg-transparent`} />}
           summary={preview ? summary && <p className={SUMMARY_CLASS}>{summary}</p> : <textarea aria-label="Summary" placeholder="A one or two line summary" required maxLength={200} rows={2} value={summary} onChange={(event) => setSummary(event.target.value)} className={`${SUMMARY_CLASS} ${EDITABLE_CLASS} mt-4 field-sizing-content block w-full resize-none bg-transparent`} />}
         >
           {preview ? <ProjectDescription content={presentation.document} /> : <div>
@@ -126,18 +109,10 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
                 onBusyChange={(busy) => setBusyIds((current) => busy ? [...new Set([...current, section.id])] : current.filter((id) => id !== section.id))}
                 onError={setMediaError} />)}
             </div>
-            <button type="button" disabled={saving || mediaBusy} onClick={addSection} className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-beige px-6 py-5 text-sm font-medium text-taupe hover:bg-warm-gray/40 disabled:opacity-50"><Plus size={18} aria-hidden="true" /> Add section</button>
+            <Button variant="secondary" disabled={saving || mediaBusy} onClick={addSection} className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-beige px-6 py-5 text-sm font-medium text-taupe hover:bg-warm-gray/40 disabled:opacity-50"><Plus size={18} aria-hidden="true" /> Add section</Button>
           </div>}
         </ProjectLayout>
-        <div className="sticky bottom-0 z-20 -mx-4 mt-12 border-t border-warm-gray bg-canvas/95 px-4 py-4 backdrop-blur">
-          {shownError && <p role="alert" className="mb-3 text-sm text-red-700">{shownError}</p>}
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={saving || mediaBusy} className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-surface hover:bg-ink/85 disabled:opacity-50">{saving ? 'Saving…' : initial ? 'Save changes' : 'Create project'}</button>
-            <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
-            <p className="max-w-md text-xs leading-relaxed text-taupe">Saves to your public AT Protocol account. Images 1 MB each (up to 5), audio and 3D files 10 MB each.</p>
-            {onDelete && <button type="button" disabled={saving || mediaBusy} onClick={() => { if (window.confirm('Delete this project? This can’t be undone.')) onDelete() }} className="ml-auto rounded-full px-4 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">Delete project</button>}
-          </div>
-        </div>
+        <SaveBar existing={initial !== undefined} saving={saving} busy={mediaBusy} error={shownError} onCancel={onCancel} onDelete={onDelete} />
       </fieldset>
     </form>
   )

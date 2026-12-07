@@ -1,7 +1,7 @@
-import { generateHTML, type Editor, type JSONContent } from '@tiptap/core'
-import { getBlobCidString, type BlobRef } from '@atproto/lex'
-import { getBlobUrl } from '../../../profile/blob-url.ts'
-import { isYoutubeUrl, projectExtensions } from './extensions.ts'
+import { generateHTML, type JSONContent } from '@tiptap/core'
+import { getBlobCidString, type BlobRef, type DidString } from '@atproto/lex'
+import { getBlobUrl } from '../atproto/blob-url.ts'
+import { isYoutubeUrl, projectExtensions } from './document-schema.ts'
 
 export const MAX_MEDIA_SIZE = 10 * 1024 * 1024
 export const MAX_IMAGE_SIZE = 1024 * 1024
@@ -11,6 +11,11 @@ const MEDIA_TYPES = new Set(['image', 'audioRecording', 'model3d'])
 
 /** A problem the person can fix, so its message is shown to them as is. */
 export class EditorError extends Error {}
+
+/** The message to show for an error: an EditorError's own, otherwise `fallback`. */
+export function messageOf(error: unknown, fallback: string) {
+  return error instanceof EditorError ? error.message : fallback
+}
 
 export function readDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -39,6 +44,11 @@ export function hasModel(document: JSONContent) {
     if (node.type === 'model3d') found = true
   })
   return found
+}
+
+/** Loads the <model-viewer> element if the document has a 3D model. It's big, so it's only downloaded then. */
+export async function ensureModelViewer(document: JSONContent) {
+  if (hasModel(document)) await import('@google/model-viewer')
 }
 
 function mediaNodes(document: JSONContent) {
@@ -97,7 +107,7 @@ export function validateMedia(document: JSONContent) {
 export async function prepareDocument(
   document: JSONContent,
   uploadBlob: (blob: Blob) => Promise<BlobRef>,
-  did: string,
+  did: DidString,
   pdsUrl: string,
   existing: BlobRef[],
 ) {
@@ -146,7 +156,7 @@ export async function uploadDocument(document: JSONContent, uploadBlob: (blob: B
 }
 
 /** Points saved media at their current pds, in case they've moved since it was saved. */
-export function hydrateDocument(document: JSONContent, did: string, pdsUrl: string, refs: BlobRef[]) {
+export function hydrateDocument(document: JSONContent, did: DidString, pdsUrl: string, refs: BlobRef[]) {
   const hydrated = structuredClone(document)
   for (const node of mediaNodes(hydrated)) {
     if (!node.attrs?.mediaCid) continue
@@ -156,48 +166,4 @@ export function hydrateDocument(document: JSONContent, did: string, pdsUrl: stri
   }
   validateMedia(hydrated)
   return hydrated
-}
-
-// glb files start with "glTF", version 2, then the file's length
-async function isGlb(file: File) {
-  const buffer = await file.slice(0, 12).arrayBuffer()
-  if (buffer.byteLength !== 12) return false
-  const header = new DataView(buffer)
-  return (
-    header.getUint32(0, true) === 0x46546c67 &&
-    header.getUint32(4, true) === 2 &&
-    header.getUint32(8, true) === file.size
-  )
-}
-
-/** Adds an image or 3D model file to the description, at `position` or the cursor. */
-export async function insertMediaFile(editor: Editor, file: File, position?: number) {
-  let type: string
-  let blob: Blob = file
-  if (['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
-    if (file.size > MAX_IMAGE_SIZE) throw new EditorError('Images must be 1 MB or smaller.')
-    type = 'image'
-  } else if (/\.glb$/i.test(file.name)) {
-    if (file.size > MAX_MEDIA_SIZE) throw new EditorError('3D files must be 10 MB or smaller.')
-    if (!(await isGlb(file))) throw new EditorError('Choose a valid GLB 2.0 file.')
-    blob = new Blob([file], { type: 'model/gltf-binary' })
-    type = 'model3d'
-    await import('@google/model-viewer')
-  } else {
-    throw new EditorError('Choose a PNG, JPEG, WebP, GIF, or GLB file.')
-  }
-  const node = { type, attrs: { src: await readDataUrl(blob), alt: file.name.replace(/\.[^.]+$/, '') } }
-  insertMediaNode(editor, node, position)
-}
-
-/** Inserts a media node, as long as the document stays within the limits. */
-export function insertMediaNode(editor: Editor, node: JSONContent, position?: number) {
-  const current = editor.getJSON()
-  validateMedia({ type: 'doc', content: [...(current.content ?? []), node] })
-  if (editor.isDestroyed) return
-  editor
-    .chain()
-    .focus()
-    .insertContentAt(position ?? editor.state.selection.to, node)
-    .run()
 }

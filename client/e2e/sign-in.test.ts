@@ -9,7 +9,7 @@ const PASSWORD = 'hunter2'
 /** From the home page through the app's sign-in form to the PDS's consent page. */
 async function reachConsent(page: Page) {
   await page.goto('/')
-  await page.getByRole('banner').getByRole('link', { name: /Log in with Bluesky/ }).click()
+  await page.getByRole('banner').getByRole('link', { name: /Sign in with Bluesky/ }).click()
   await page.getByLabel('Handle').fill(HANDLE)
   await page.getByRole('button', { name: 'Sign in' }).click()
   // The PDS's sign-in page arrives with the handle filled in.
@@ -27,7 +27,7 @@ test('signs in and out', async ({ page }) => {
   // Sign out sits in the account's menu, which opens on hover.
   await page.getByRole('banner').getByText(`@${HANDLE}`).hover()
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page.getByRole('banner').getByRole('link', { name: /Log in with Bluesky/ })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('link', { name: /Sign in with Bluesky/ })).toBeVisible()
 })
 
 test('reports a denied sign-in', async ({ page }) => {

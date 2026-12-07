@@ -1,38 +1,19 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState, type PointerEvent } from 'react'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { TextSelection } from '@tiptap/pm/state'
 import { Crop, Expand, Grip, RotateCcw, X } from 'lucide-react'
+import { Dialog } from '../components/ui/Dialog.tsx'
 import { presentationStyles, ratios } from './image-presentation.ts'
 
 const controlClass = 'rounded-lg border border-warm-gray bg-surface px-2.5 py-1.5 text-xs text-ink hover:border-taupe focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-taupe'
 const fieldClass = 'mt-1 block w-full rounded-lg border border-warm-gray bg-surface px-2.5 py-2 text-sm text-ink focus:outline-2 focus:outline-taupe'
 
 function ImagePreview({ src, alt, caption, onClose }: { src: string; alt: string; caption: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const element = dialog.current!
-    if (typeof element.showModal === 'function') element.showModal()
-    else element.setAttribute('open', '')
-    return () => {
-      if (typeof element.close === 'function') element.close()
-    }
-  }, [])
-  return createPortal(
-    <dialog
-      ref={dialog}
-      aria-label="Image preview"
-      onCancel={(event) => { event.preventDefault(); onClose() }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
-      className="m-auto w-[min(94vw,80rem)] max-w-none rounded-2xl bg-surface p-4 text-ink shadow-xl backdrop:bg-ink/70 sm:p-6"
-    >
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <p className="text-sm text-taupe">{caption || alt || 'Project image'}</p>
-        <button type="button" onClick={onClose} aria-label="Close image preview" className={`${controlClass} shrink-0`}><X size={18} /></button>
-      </div>
+  return (
+    <Dialog title="Image preview" onClose={onClose} wide>
+      {(caption || alt) && <p className="mb-4 text-sm text-taupe">{caption || alt}</p>}
       <img src={src} alt={alt} className="mx-auto max-h-[78vh] max-w-full object-contain" />
-    </dialog>,
-    document.body,
+    </Dialog>
   )
 }
 

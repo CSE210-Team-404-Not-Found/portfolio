@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
 import { orderProjects } from '../../profile/project-order.ts'
-import type { Project } from '../../profile/useProjects.ts'
+import type { Project } from '../../projects/useProjects.ts'
+import { Button } from '../../components/ui/Button.tsx'
+import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { ProjectCard } from './ProjectCard.tsx'
 
 type ProjectArrangementProps = {
@@ -10,8 +12,6 @@ type ProjectArrangementProps = {
   onSave: (order: string[]) => Promise<unknown>
   onDone: () => void
 }
-
-const buttonClass = 'rounded-full border border-warm-gray px-4 py-2 text-sm text-ink hover:bg-warm-gray disabled:opacity-40'
 
 export function ProjectArrangement({ handle, projects, onSave, onDone }: ProjectArrangementProps) {
   const [draftOrder, setDraftOrder] = useState(() => projects.map((project) => project.rkey))
@@ -79,18 +79,18 @@ export function ProjectArrangement({ handle, projects, onSave, onDone }: Project
             <div className="mb-3 flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1 text-xs text-taupe"><GripVertical size={16} aria-hidden="true" />Move project</span>
               <div className="flex gap-1">
-                <button type="button" disabled={saving || index === 0} aria-label={`Move ${project.title} earlier`} onClick={() => move(project.rkey, index - 1)} className="rounded-lg border border-warm-gray p-2 text-taupe hover:bg-warm-gray disabled:opacity-30"><ArrowUp size={16} aria-hidden="true" /></button>
-                <button type="button" disabled={saving || index === ordered.length - 1} aria-label={`Move ${project.title} later`} onClick={() => move(project.rkey, index + 1)} className="rounded-lg border border-warm-gray p-2 text-taupe hover:bg-warm-gray disabled:opacity-30"><ArrowDown size={16} aria-hidden="true" /></button>
+                <Button variant="secondary" size="sm" disabled={saving || index === 0} aria-label={`Move ${project.title} earlier`} onClick={() => move(project.rkey, index - 1)} className="p-2 text-taupe disabled:opacity-30"><ArrowUp size={16} aria-hidden="true" /></Button>
+                <Button variant="secondary" size="sm" disabled={saving || index === ordered.length - 1} aria-label={`Move ${project.title} later`} onClick={() => move(project.rkey, index + 1)} className="p-2 text-taupe disabled:opacity-30"><ArrowDown size={16} aria-hidden="true" /></Button>
               </div>
             </div>
             <ProjectCard handle={handle} project={project} index={index} linked={false} />
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="mt-4 text-sm text-red-700">Couldn't save the order. Your changes are still here. Check your connection and try again.</p>}
+      {error && <ErrorMessage className="mt-4">Couldn't save the order. Your changes are still here. Check your connection and try again.</ErrorMessage>}
       <div className="mt-6 flex gap-3">
-        <button type="button" disabled={saving} onClick={() => void save()} className="rounded-full bg-ink px-5 py-2 text-sm text-surface hover:bg-taupe disabled:opacity-50">{saving ? 'Saving…' : 'Save order'}</button>
-        <button type="button" disabled={saving} onClick={onDone} className={buttonClass}>Cancel</button>
+        <Button variant="primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save order'}</Button>
+        <Button variant="secondary" disabled={saving} onClick={onDone}>Cancel</Button>
       </div>
     </div>
   )

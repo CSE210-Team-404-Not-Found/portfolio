@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import type { Project } from '../../profile/useProjects.ts'
+import type { Project } from '../../projects/useProjects.ts'
 
 type ProjectCardProps = {
   handle: string
@@ -42,7 +42,7 @@ export function ProjectCard({ handle, project, index, linked = true }: ProjectCa
   )
   if (!linked) return <div className="h-full">{content}</div>
   return (
-    <Link to="/profile/$handle/project/$pid" params={{ handle, pid: project.rkey }} className="group block h-full">
+    <Link to="/profile/$handle/project/$rkey" params={{ handle, rkey: project.rkey }} className="group block h-full">
       {content}
     </Link>
   )

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Editor, type JSONContent } from '@tiptap/core'
 import { EditorContent } from '@tiptap/react'
-import { projectExtensions } from './extensions.ts'
+import { projectExtensions } from './document-schema.ts'
 
 const src = 'data:image/png;base64,aGVsbG8='
 const document: JSONContent = { type: 'doc', content: [{ type: 'image', attrs: { src, alt: 'Prototype' } }] }

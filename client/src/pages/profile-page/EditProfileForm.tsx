@@ -1,20 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import { Button } from '../../components/ui/Button.tsx'
+import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
+import { Input, TextAreaField, TextField } from '../../components/ui/TextField.tsx'
+import type { ProfileFields } from '../../profile/profile-fields.ts'
 import type { ProfileLink } from '../../profile/usePortfolioProfile.ts'
-
-// what the form lets you change
-export type ProfileFields = {
-  fullName: string
-  jobTitle: string
-  headline: string
-  tagline: string
-  availability: string
-  description: string
-  location: string
-  openTo: string
-  email: string
-  links: ProfileLink[]
-  workSubtitle: string
-}
 
 type TextKey = Exclude<keyof ProfileFields, 'links'>
 
@@ -25,11 +14,6 @@ type EditProfileFormProps = {
   onSave: (fields: ProfileFields) => void
   onCancel: () => void
 }
-
-const inputClass =
-  'mt-1 w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700'
-const secondaryButtonClass =
-  'rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800'
 
 const MAX_LINKS = 6
 
@@ -53,18 +37,15 @@ export function EditProfileForm({
   // one text box, the label and the field always go together
   function textField(key: TextKey, label: string, maxLength: number, placeholder?: string) {
     return (
-      <label className="block">
-        <span className="text-sm font-medium">{label}</span>
-        <input
-          type={key === 'email' ? 'email' : 'text'}
-          required={key === 'fullName'}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          value={fields[key]}
-          onChange={(e) => setFields({ ...fields, [key]: e.target.value })}
-          className={inputClass}
-        />
-      </label>
+      <TextField
+        label={label}
+        type={key === 'email' ? 'email' : 'text'}
+        required={key === 'fullName'}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        value={fields[key]}
+        onChange={(e) => setFields({ ...fields, [key]: e.target.value })}
+      />
     )
   }
 
@@ -80,16 +61,13 @@ export function EditProfileForm({
       {textField('tagline', 'Tagline', 100)}
       {textField('availability', 'Availability', 64, 'Open for work')}
 
-      <label className="block">
-        <span className="text-sm font-medium">Intro</span>
-        <textarea
-          rows={5}
-          maxLength={5000}
-          value={fields.description}
-          onChange={(e) => setFields({ ...fields, description: e.target.value })}
-          className={inputClass}
-        />
-      </label>
+      <TextAreaField
+        label="Intro"
+        rows={5}
+        maxLength={5000}
+        value={fields.description}
+        onChange={(e) => setFields({ ...fields, description: e.target.value })}
+      />
 
       {textField('location', 'Based in', 64, 'San Diego')}
       {textField('openTo', 'Open to', 128, 'internships and collaborations')}
@@ -99,22 +77,21 @@ export function EditProfileForm({
         <legend className="text-sm font-medium">Links</legend>
         {fields.links.map((link, i) => (
           <div key={i} className="flex gap-2">
-            <input
+            <Input
               aria-label={`Link ${i + 1} name`}
               placeholder="LinkedIn"
               maxLength={32}
               value={link.label}
               onChange={(e) => setLink(i, { ...link, label: e.target.value })}
-              className={`${inputClass} w-1/3`}
+              className="w-1/3"
             />
-            <input
+            <Input
               type="url"
               aria-label={`Link ${i + 1} url`}
               placeholder="https://"
               maxLength={512}
               value={link.url}
               onChange={(e) => setLink(i, { ...link, url: e.target.value })}
-              className={inputClass}
             />
             <button
               type="button"
@@ -129,15 +106,12 @@ export function EditProfileForm({
           </div>
         ))}
         {fields.links.length < MAX_LINKS && (
-          <button
-            type="button"
-            onClick={() =>
-              setFields({ ...fields, links: [...fields.links, { label: '', url: '' }] })
-            }
-            className={secondaryButtonClass}
+          <Button
+            variant="secondary"
+            onClick={() => setFields({ ...fields, links: [...fields.links, { label: '', url: '' }] })}
           >
             Add link
-          </button>
+          </Button>
         )}
       </fieldset>
 
@@ -149,23 +123,18 @@ export function EditProfileForm({
       )}
 
       {failed && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          Couldn't save your profile. If you signed in before editing was added sign out and back
-          in.
-        </p>
+        <ErrorMessage>
+          Couldn't save your profile. If you signed in before editing was added sign out and back in.
+        </ErrorMessage>
       )}
 
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-        >
+        <Button type="submit" variant="primary" disabled={saving}>
           {saving ? 'Saving…' : 'Save'}
-        </button>
-        <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   )

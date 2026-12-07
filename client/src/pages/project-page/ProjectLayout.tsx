@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { JSONContent } from '@tiptap/core'
-import { DOCUMENT_CLASS, projectExtensions } from './editor/extensions.ts'
-import { hasVisibleContent, isMediaNode, splitProjectSections, type ProjectSection } from './editor/sections.ts'
+import { DOCUMENT_CLASS, projectExtensions } from '../../projects/document-schema.ts'
+import { hasVisibleContent, isMediaNode, splitProjectSections, type ProjectSection } from '../../projects/sections.ts'
 
 // the project page and the editor share these so editing looks like the page itself
 export const COVER_CLASS = 'aspect-[4/3] w-full rounded-2xl object-cover'
@@ -159,7 +159,7 @@ function DocumentFragment({ content }: { content: JSONContent }) {
       editorProps: { attributes: { class: DOCUMENT_CLASS } },
     },
     // shows the new description after it's saved
-    [content],
+    [JSON.stringify(content)],
   )
   return <EditorContent editor={editor} />
 }
