@@ -166,6 +166,7 @@ describe('ProjectPage', () => {
     )
     // not their project so no editing, and their collaborator list is private
     expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Collaborators' })).toBeNull()
   })
 

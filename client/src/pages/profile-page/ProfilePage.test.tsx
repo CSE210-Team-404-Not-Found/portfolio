@@ -260,6 +260,8 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
+    // but anyone can pass the page on
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'New project' })).not.toBeInTheDocument()
   })
 
