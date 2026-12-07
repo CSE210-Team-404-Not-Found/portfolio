@@ -1,4 +1,5 @@
 import { queryOptions, skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { updateRecord } from '../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
 import { signedInClient } from '../profile/pds-client.ts'
 import { queryKeys } from '../query/keys.ts'
@@ -72,15 +73,12 @@ export function useCollaboratorUpdates(
 /** Replaces the collaborator list on the signed in user's copy of a project. */
 async function saveCollaborators(did: string, rkey: string, collaborators: Collaborator[]) {
   const client = await signedInClient(did)
-  // put replaces the whole record so start from what's there
-  const existing = (await client.get(projectLexicon, { rkey })).value
-  const record = {
+  await updateRecord(client, projectLexicon, { rkey }, (existing) => ({
     ...existing,
     // projects made before collaboration get one here, since collaborators find each other's copies by it
     projectId: existing.projectId ?? crypto.randomUUID(),
     collaborators,
-  }
-  await client.put(projectLexicon, record, { rkey })
+  }))
 }
 
 /**

@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { getRecordIfExists } from '../atproto/records.ts'
 import profileLexicon, { type Link, type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
 import type { ProfileFields } from '../pages/profile-page/EditProfileForm.tsx'
 import { queryKeys } from '../query/keys.ts'
-import { isRecordNotFound, signedInClient } from './pds-client.ts'
+import { signedInClient } from './pds-client.ts'
 
 // fullName is left out since it's required and always set
 const OPTIONAL_TEXT_FIELDS = [
@@ -20,14 +21,9 @@ const OPTIONAL_TEXT_FIELDS = [
 async function savePortfolioProfile(did: string, fields: ProfileFields) {
   const client = await signedInClient(did)
 
-  // put replaces the whole record so start from what's there
+  // put replaces the whole record so start from what's there, if there is one yet
   // that way the avatar and anything else we don't edit yet doesn't get wiped
-  let existing: Partial<ProfileRecord> = {}
-  try {
-    existing = (await client.get(profileLexicon)).value
-  } catch (error) {
-    if (!isRecordNotFound(error)) throw error
-  }
+  const existing: Partial<ProfileRecord> = (await getRecordIfExists(client, profileLexicon, {})) ?? {}
   const record = { ...existing, fullName: fields.fullName.trim() }
 
   for (const key of OPTIONAL_TEXT_FIELDS) {

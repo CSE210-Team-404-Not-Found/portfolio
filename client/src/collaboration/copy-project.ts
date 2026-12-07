@@ -1,4 +1,5 @@
 import { Client, getBlobCidString, type BlobRef, type DidString } from '@atproto/lex'
+import { rkeyOf } from '../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
 import { hydrateDocument, uploadDocument } from '../pages/project-page/editor/media.ts'
 import { signedInClient } from '../profile/pds-client.ts'
@@ -98,6 +99,5 @@ export async function copyProject({
     return intoRkey
   }
   const { uri } = await me.create(projectLexicon, copy)
-  // the uri ends in the rkey (at://did/collection/rkey)
-  return uri.split('/').pop()!
+  return rkeyOf(uri)
 }

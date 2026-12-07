@@ -1,9 +1,10 @@
 import { Client, getBlobCidString, isTidString, type DidString } from '@atproto/lex'
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { JSONContent } from '@tiptap/core'
+import { getRecordIfExists, rkeyOf, updateRecord } from '../../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount, type Main as ProjectRecord } from '../../lexicons/com/at-folio/project.ts'
 import { getBlobUrl } from '../../profile/blob-url.ts'
-import { isNotAllowed, isRecordNotFound, signedInClient } from '../../profile/pds-client.ts'
+import { isNotAllowed, signedInClient } from '../../profile/pds-client.ts'
 import { getPdsUrl } from '../../profile/resolve-pds.ts'
 import { incrementEditCount } from '../../collaboration/edit-counts.ts'
 import { queryKeys } from '../../query/keys.ts'
@@ -49,13 +50,8 @@ async function loadProject(did: string, rkey: string): Promise<ProjectContent | 
   if (!isTidString(rkey)) return null
   const pdsUrl = await getPdsUrl(did)
   const client = new Client(pdsUrl)
-  let record: ProjectRecord
-  try {
-    record = (await client.get(projectLexicon, { repo: did as DidString, rkey })).value
-  } catch (error) {
-    if (isRecordNotFound(error)) return null
-    throw error
-  }
+  const record = await getRecordIfExists(client, projectLexicon, { repo: did as DidString, rkey })
+  if (!record) return null
 
   let document = EMPTY_DOCUMENT
   // the json is the source of truth, the html is only for other apps
@@ -85,11 +81,10 @@ export function useProject(did: string | undefined, rkey: string) {
   })
 }
 
-/** Creates the project, or replaces it when there's an rkey. Gives back its rkey. */
-async function saveProject(did: string, rkey: string | undefined, draft: ProjectDraft) {
+/** The draft with its text trimmed, or an EditorError saying what's wrong. Checked before anything is uploaded. */
+function checkDraft(draft: ProjectDraft): ProjectDraft {
   const title = draft.title.trim()
   const summary = draft.summary.trim()
-  // checked before anything is uploaded
   if (!title || !summary) throw new EditorError('Enter a title and summary.')
   let textLength = 0
   walkDocument(draft.document, (node) => {
@@ -99,13 +94,15 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
     throw new EditorError('Description must be 20,000 characters or fewer.')
   }
   validateMedia(draft.document)
+  return { ...draft, title, summary }
+}
 
-  const client = await signedInClient(did)
+/**
+ * Uploads the draft's files and puts the record together, starting from what's saved
+ * so anything the editor doesn't touch is kept.
+ */
+async function buildProjectRecord(client: Client, did: string, draft: ProjectDraft, existing: Partial<ProjectRecord>) {
   const uploadBlob = async (blob: Blob) => (await client.uploadBlob(blob)).body.blob
-
-  // put replaces the whole record so start from what's there
-  // that way anything we don't edit doesn't get wiped
-  const existing: Partial<ProjectRecord> = rkey ? (await client.get(projectLexicon, { rkey })).value : {}
   const { thumbnail: savedThumbnail, media: savedMedia, ...kept } = existing
 
   // saved media points at their pds so it shows up on the page
@@ -115,27 +112,32 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
   const description = await uploadDocument(prepared.document, uploadBlob)
 
   const thumbnail = draft.thumbnailFile ? await uploadBlob(draft.thumbnailFile) : savedThumbnail
-  const record = {
+  return {
     ...kept,
     // projects made before collaboration get one the next time they're saved
     projectId: existing.projectId ?? crypto.randomUUID(),
     edits: incrementEditCount(existing.edits ?? [], did as DidString),
-    title,
-    summary,
+    title: draft.title,
+    summary: draft.summary,
     descriptionFormat: 'tiptap-media-v1',
     ...description,
     // left out when there are none instead of saved empty
     ...(thumbnail && { thumbnail }),
     ...(prepared.media.length > 0 && { media: prepared.media }),
   }
+}
 
+/** Creates the project, or replaces it when there's an rkey. Gives back its rkey. */
+async function saveProject(did: string, rkey: string | undefined, draft: ProjectDraft) {
+  const checked = checkDraft(draft)
+  const client = await signedInClient(did)
+  const build = (existing: Partial<ProjectRecord>) => buildProjectRecord(client, did, checked, existing)
   if (rkey) {
-    await client.put(projectLexicon, record, { rkey })
+    await updateRecord(client, projectLexicon, { rkey }, build)
     return rkey
   }
-  const { uri } = await client.create(projectLexicon, record)
-  // the uri ends in the rkey (at://did/collection/rkey)
-  return uri.split('/').pop()!
+  const { uri } = await client.create(projectLexicon, await build({}))
+  return rkeyOf(uri)
 }
 
 /** Saves a project to the signed in user's PDS. Leave out the rkey to create one. */

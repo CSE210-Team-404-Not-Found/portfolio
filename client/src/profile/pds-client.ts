@@ -10,11 +10,6 @@ export async function signedInClient(did: string) {
   return new Client(await restoreOAuthSession(did), { validateRequest: true })
 }
 
-/** The record isn't there, like when someone hasn't made a portfolio profile yet. */
-export function isRecordNotFound(error: unknown) {
-  return error instanceof XrpcResponseError && error.error === 'RecordNotFound'
-}
-
 /** Their session wasn't given permission to change these records. */
 export function isNotAllowed(error: unknown) {
   return error instanceof XrpcResponseError && (error.status === 401 || error.status === 403)

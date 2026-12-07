@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { updateRecord } from '../../atproto/records.ts'
 import projectLexicon, { type Collaborator, type EditCount } from '../../lexicons/com/at-folio/project.ts'
 import { signedInClient } from '../../profile/pds-client.ts'
 import { queryKeys } from '../../query/keys.ts'
@@ -48,9 +49,7 @@ export function useKeepMine(myDid: string, myRkey: string) {
   return useMutation({
     mutationFn: async (edits: EditCount[]) => {
       const client = await signedInClient(myDid)
-      // put replaces the whole record so start from what's there
-      const existing = (await client.get(projectLexicon, { rkey: myRkey })).value
-      await client.put(projectLexicon, { ...existing, edits }, { rkey: myRkey })
+      await updateRecord(client, projectLexicon, { rkey: myRkey }, (existing) => ({ ...existing, edits }))
     },
     onSuccess: refresh,
   })

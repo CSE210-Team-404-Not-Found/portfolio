@@ -1,5 +1,6 @@
 import { Client, type DidString } from '@atproto/lex'
 import { skipToken, useQuery } from '@tanstack/react-query'
+import { rkeyOf } from '../atproto/records.ts'
 import projectLexicon from '../lexicons/com/at-folio/project.ts'
 import { queryKeys } from '../query/keys.ts'
 import { getBlobUrl } from './blob-url.ts'
@@ -25,8 +26,7 @@ async function loadProjects(did: string): Promise<Project[]> {
     if (!record.valid) continue
     const { title, summary, thumbnail } = record.value
     projects.push({
-      // the uri ends in the rkey (at://did/collection/rkey)
-      rkey: record.uri.split('/').pop()!,
+      rkey: rkeyOf(record.uri),
       title,
       summary,
       thumbnailUrl: thumbnail && getBlobUrl(pdsUrl, did, thumbnail),
