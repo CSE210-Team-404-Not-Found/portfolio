@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRecordIfExists } from '../atproto/records.ts'
 import profileLexicon, { type Link, type Main as ProfileRecord } from '../lexicons/com/at-folio/profile.ts'
@@ -18,7 +19,7 @@ const OPTIONAL_TEXT_FIELDS = [
   'workSubtitle',
 ] as const
 
-async function savePortfolioProfile(did: string, fields: ProfileFields) {
+async function savePortfolioProfile(did: DidString, fields: ProfileFields) {
   const client = await signedInClient(did)
 
   // put replaces the whole record so start from what's there, if there is one yet
@@ -44,7 +45,7 @@ async function savePortfolioProfile(did: string, fields: ProfileFields) {
 }
 
 /** Saves the signed in user's portfolio profile to their PDS. */
-export function useSavePortfolioProfile(did: string) {
+export function useSavePortfolioProfile(did: DidString) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (fields: ProfileFields) => savePortfolioProfile(did, fields),

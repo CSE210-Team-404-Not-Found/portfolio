@@ -15,12 +15,12 @@ export type Project = {
 }
 
 /** Loads someone's public projects straight from their PDS. */
-async function loadProjects(did: string): Promise<Project[]> {
+async function loadProjects(did: DidString): Promise<Project[]> {
   const pdsUrl = await getPdsUrl(did)
   const projects: Project[] = []
   // goes through every page of their records
   // tanstack query already retries failed requests so lex doesn't need to as well
-  const records = new Client(pdsUrl).listAll(projectLexicon, { repo: did as DidString, maxRetries: 0 })
+  const records = new Client(pdsUrl).listAll(projectLexicon, { repo: did, maxRetries: 0 })
   for await (const record of records) {
     // skips records that don't match the lexicon
     if (!record.valid) continue
@@ -36,7 +36,7 @@ async function loadProjects(did: string): Promise<Project[]> {
 }
 
 /** Someone's public projects. Waits for the did, which comes from their Bluesky profile. */
-export function useProjects(did: string | undefined) {
+export function useProjects(did: DidString | undefined) {
   return useQuery({
     queryKey: queryKeys.projects(did),
     queryFn: did ? () => loadProjects(did) : skipToken,

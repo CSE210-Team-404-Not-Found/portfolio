@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../query/keys.ts'
 
@@ -7,7 +8,7 @@ export const APPVIEW_URL: string = import.meta.env.VITE_APPVIEW_URL ?? 'https://
 const GET_PROFILE_URL = `${APPVIEW_URL}/xrpc/app.bsky.actor.getProfile`
 
 export type Profile = {
-  did: string
+  did: DidString
   handle: string
   displayName?: string
   description?: string

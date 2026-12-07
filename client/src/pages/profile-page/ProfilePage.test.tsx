@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
@@ -23,7 +24,7 @@ vi.mock('../../auth/oauth-client.ts', () => ({
   restoreOAuthSession: async (did: string) => ({ did, fetchHandler: sessionFetch }),
 }))
 
-function signedInAs(did: string): Auth {
+function signedInAs(did: DidString): Auth {
   return {
     status: 'signed-in',
     session: { did, handle: 'someone.test' },

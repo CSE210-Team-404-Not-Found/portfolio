@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
@@ -62,7 +63,7 @@ export function Header() {
   )
 }
 
-function SignedInUser({ did, handle }: { did: string; handle: string }) {
+function SignedInUser({ did, handle }: { did: DidString; handle: string }) {
   const { signOut } = useAuth()
   const { data: profile } = useProfile(did)
   // The handle can be unconfirmed (e.g. its server is briefly down); fall back to the display name.

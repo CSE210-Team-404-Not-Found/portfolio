@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAcceptInvite } from '../../collaboration/useAcceptInvite.ts'
@@ -11,12 +12,12 @@ import { editErrorMessage, type ProjectContent } from '../project-page/useProjec
 import { CollaboratorCheckbox } from './CollaboratorCheckbox.tsx'
 
 type AcceptInviteProps = {
-  inviterDid: string
+  inviterDid: DidString
   rkey: string
   // the inviter's copy of the project
   project: ProjectContent
   // the signed in user, who was invited
-  myDid: string
+  myDid: DidString
   myHandle: string
 }
 
@@ -28,18 +29,18 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle }: Acc
     .filter((did) => did !== myDid)
   const joined = useJoinedCollaborators(othersOnTheirList, project.projectId, inviterDid)
   // everyone starts ticked, so keep track of who was unticked
-  const [unticked, setUnticked] = useState<string[]>([])
+  const [unticked, setUnticked] = useState<DidString[]>([])
   const { accept, progress } = useAcceptInvite(inviterDid, rkey, myDid)
   const navigate = useNavigate()
 
-  function setTicked(did: string, ticked: boolean) {
+  function setTicked(did: DidString, ticked: boolean) {
     setUnticked((current) => (ticked ? current.filter((other) => other !== did) : [...current, did]))
   }
 
   function handleAccept() {
     const invitedAt = new Date().toISOString() as Collaborator['invitedAt']
     const dids = [inviterDid, ...joined.joinedDids.filter((did) => !unticked.includes(did))]
-    const collaborators = dids.map((did) => ({ did: did as Collaborator['did'], invitedAt }))
+    const collaborators = dids.map((did) => ({ did, invitedAt }))
     accept.mutate(collaborators, {
       // open your new copy
       onSuccess: (pid) => void navigate({ to: '/profile/$handle/project/$pid', params: { handle: myHandle, pid } }),

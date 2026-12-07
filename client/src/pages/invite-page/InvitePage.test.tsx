@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
@@ -101,7 +102,7 @@ vi.mock('../../auth/oauth-client.ts', () => ({
   restoreOAuthSession: async (did: string) => ({ did, fetchHandler }),
 }))
 
-function signedInAs(did: string): Auth {
+function signedInAs(did: DidString): Auth {
   return {
     status: 'signed-in',
     session: { did, handle: HANDLES[did] },
@@ -162,6 +163,12 @@ describe('InvitePage', () => {
     renderAt(INVITE_PATH)
 
     expect(await screen.findByRole('heading', { name: 'Sign in to accept this invite' })).toBeInTheDocument()
+  })
+
+  it("is a not-found page when the link's did isn't one", async () => {
+    renderAt(`/invite/not-a-did/${RKEY}`)
+
+    expect(await screen.findByText('Not Found')).toBeInTheDocument()
   })
 
   it("doesn't work for someone the inviter hasn't added", async () => {

@@ -13,10 +13,10 @@ export type ProfileLink = { label: string; url: string }
 export type PortfolioProfile = Omit<ProfileRecord, '$type' | 'avatar'> & { avatarUrl?: string }
 
 /** Loads someone's portfolio profile record from their PDS, or null if they haven't made one. */
-async function loadPortfolioProfile(did: string): Promise<PortfolioProfile | null> {
+async function loadPortfolioProfile(did: DidString): Promise<PortfolioProfile | null> {
   const pdsUrl = await getPdsUrl(did)
   // there's only ever one so it always lives at rkey "self"
-  const record = await getRecordIfExists(new Client(pdsUrl), profileLexicon, { repo: did as DidString })
+  const record = await getRecordIfExists(new Client(pdsUrl), profileLexicon, { repo: did })
   // they have a bluesky account but haven't set up a portfolio yet
   if (!record) return null
   const { avatar, ...rest } = record
@@ -24,7 +24,7 @@ async function loadPortfolioProfile(did: string): Promise<PortfolioProfile | nul
 }
 
 /** Someone's portfolio profile (not their Bluesky one). Waits for the did, which comes from their Bluesky profile. */
-export function usePortfolioProfile(did: string | undefined) {
+export function usePortfolioProfile(did: DidString | undefined) {
   return useQuery({
     queryKey: queryKeys.portfolioProfile(did),
     queryFn: did ? () => loadPortfolioProfile(did) : skipToken,

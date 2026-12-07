@@ -45,18 +45,18 @@ export type ProjectDraft = {
 const EMPTY_DOCUMENT: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] }
 
 /** Loads one project with its description. Gives back null if it doesn't exist. */
-async function loadProject(did: string, rkey: string): Promise<ProjectContent | null> {
+async function loadProject(did: DidString, rkey: string): Promise<ProjectContent | null> {
   // project ids are always tids so anything else can't be one
   if (!isTidString(rkey)) return null
   const pdsUrl = await getPdsUrl(did)
   const client = new Client(pdsUrl)
-  const record = await getRecordIfExists(client, projectLexicon, { repo: did as DidString, rkey })
+  const record = await getRecordIfExists(client, projectLexicon, { repo: did, rkey })
   if (!record) return null
 
   let document = EMPTY_DOCUMENT
   // the json is the source of truth, the html is only for other apps
   if (record.tiptapJson) {
-    const blob = await client.getBlob(did as DidString, getBlobCidString(record.tiptapJson))
+    const blob = await client.getBlob(did, getBlobCidString(record.tiptapJson))
     const saved = JSON.parse(new TextDecoder().decode(blob.body))
     document = hydrateDocument(saved, did, pdsUrl, record.media ?? [])
   }
@@ -74,7 +74,7 @@ async function loadProject(did: string, rkey: string): Promise<ProjectContent | 
 }
 
 /** One project with its description, or null if it doesn't exist. Waits for the did, which comes from their Bluesky profile. */
-export function useProject(did: string | undefined, rkey: string) {
+export function useProject(did: DidString | undefined, rkey: string) {
   return useQuery({
     queryKey: queryKeys.project.one(did, rkey),
     queryFn: did ? () => loadProject(did, rkey) : skipToken,
@@ -101,7 +101,7 @@ function checkDraft(draft: ProjectDraft): ProjectDraft {
  * Uploads the draft's files and puts the record together, starting from what's saved
  * so anything the editor doesn't touch is kept.
  */
-async function buildProjectRecord(client: Client, did: string, draft: ProjectDraft, existing: Partial<ProjectRecord>) {
+async function buildProjectRecord(client: Client, did: DidString, draft: ProjectDraft, existing: Partial<ProjectRecord>) {
   const uploadBlob = async (blob: Blob) => (await client.uploadBlob(blob)).body.blob
   const { thumbnail: savedThumbnail, media: savedMedia, ...kept } = existing
 
@@ -116,7 +116,7 @@ async function buildProjectRecord(client: Client, did: string, draft: ProjectDra
     ...kept,
     // projects made before collaboration get one the next time they're saved
     projectId: existing.projectId ?? crypto.randomUUID(),
-    edits: incrementEditCount(existing.edits ?? [], did as DidString),
+    edits: incrementEditCount(existing.edits ?? [], did),
     title: draft.title,
     summary: draft.summary,
     descriptionFormat: 'tiptap-media-v1',
@@ -128,7 +128,7 @@ async function buildProjectRecord(client: Client, did: string, draft: ProjectDra
 }
 
 /** Creates the project, or replaces it when there's an rkey. Gives back its rkey. */
-async function saveProject(did: string, rkey: string | undefined, draft: ProjectDraft) {
+async function saveProject(did: DidString, rkey: string | undefined, draft: ProjectDraft) {
   const checked = checkDraft(draft)
   const client = await signedInClient(did)
   const build = (existing: Partial<ProjectRecord>) => buildProjectRecord(client, did, checked, existing)
@@ -141,7 +141,7 @@ async function saveProject(did: string, rkey: string | undefined, draft: Project
 }
 
 /** Saves a project to the signed in user's PDS. Leave out the rkey to create one. */
-export function useSaveProject(did: string, rkey?: string) {
+export function useSaveProject(did: DidString, rkey?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (draft: ProjectDraft) => saveProject(did, rkey, draft),
@@ -156,7 +156,7 @@ export function useSaveProject(did: string, rkey?: string) {
 }
 
 /** Deletes one of the signed in user's projects. */
-export function useDeleteProject(did: string, rkey: string) {
+export function useDeleteProject(did: DidString, rkey: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async () => {

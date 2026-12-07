@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { updateRecord } from '../../atproto/records.ts'
@@ -7,7 +8,7 @@ import { queryKeys } from '../../query/keys.ts'
 import { copyProject, type CopyProgress } from '../copy-project.ts'
 
 // after either action your project page has to show the new version
-function useRefreshMyProject(myDid: string, myRkey: string) {
+function useRefreshMyProject(myDid: DidString, myRkey: string) {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
@@ -24,7 +25,7 @@ type TakeChangesInput = {
 }
 
 /** Replaces your copy of the project with theirs. Gives back the mutation and how far the file copy has got. */
-export function useTakeChanges(myDid: string, myRkey: string, theirDid: string, theirRkey: string) {
+export function useTakeChanges(myDid: DidString, myRkey: string, theirDid: DidString, theirRkey: string) {
   const refresh = useRefreshMyProject(myDid, myRkey)
   const [progress, setProgress] = useState<CopyProgress>()
   const take = useMutation({
@@ -44,7 +45,7 @@ export function useTakeChanges(myDid: string, myRkey: string, theirDid: string, 
 }
 
 /** Keeps your version, saving only new edit counts so collaborators are offered yours. */
-export function useKeepMine(myDid: string, myRkey: string) {
+export function useKeepMine(myDid: DidString, myRkey: string) {
   const refresh = useRefreshMyProject(myDid, myRkey)
   return useMutation({
     mutationFn: async (edits: EditCount[]) => {

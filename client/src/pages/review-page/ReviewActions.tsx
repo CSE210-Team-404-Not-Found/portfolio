@@ -1,3 +1,4 @@
+import type { DidString } from '@atproto/lex'
 import { useNavigate } from '@tanstack/react-router'
 import { mergeEditCounts, type EditComparison } from '../../collaboration/edit-counts.ts'
 import { useKeepMine, useTakeChanges } from '../../collaboration/review/useReviewActions.ts'
@@ -6,11 +7,11 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { editErrorMessage, type ProjectContent } from '../project-page/useProject.ts'
 
 type ReviewActionsProps = {
-  myDid: string
+  myDid: DidString
   myHandle: string
   myRkey: string
   mine: ProjectContent
-  theirDid: string
+  theirDid: DidString
   theirRkey: string
   theirs: ProjectContent
   comparison: Exclude<EditComparison, 'up-to-date'>

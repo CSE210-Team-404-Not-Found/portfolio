@@ -1,7 +1,8 @@
+import type { DidString } from '@atproto/lex'
 import { useProfile } from '../../profile/useProfile.ts'
 
 type CollaboratorCheckboxProps = {
-  did: string
+  did: DidString
   checked: boolean
   onChange: (checked: boolean) => void
   // for the inviter, who is always on the list
