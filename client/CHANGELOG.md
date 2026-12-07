@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.6.0...client-v0.7.0) (2026-12-07)
+
+
+### Features
+
+* **portfolio:** improve project pages and add custom project ordering ([#80](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/80)) ([017d5d1](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/017d5d1904ca4df760fcb02d695acd06dc33530d))
+
 ## [0.6.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.5.1...client-v0.6.0) (2026-12-07)
 
 

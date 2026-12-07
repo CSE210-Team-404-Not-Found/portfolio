@@ -1,7 +1,7 @@
 {
   "name": "portfolio-client",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "lex:build": "lex build --lexicons ./lexicons --out ./src/lexicons --index-file --override",
