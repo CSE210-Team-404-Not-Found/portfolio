@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Collaborator } from '../lexicons/com/at-folio/project.ts'
+import { queryKeys } from '../query/keys.ts'
 import { copyProject, type CopyProgress } from './copy-project.ts'
 
 /**
@@ -16,8 +17,8 @@ export function useAcceptInvite(inviterDid: string, rkey: string, myDid: string)
     // the new copy shows up on your profile, and the invite now counts as joined
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['projects', myDid] }),
-        queryClient.invalidateQueries({ queryKey: ['projectCopy', myDid] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects(myDid) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectCopy.all(myDid) }),
       ]),
   })
   return { accept, progress }

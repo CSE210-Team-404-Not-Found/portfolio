@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
-import { EditProfileForm } from './EditProfileForm.tsx'
+import { EditProfileForm, type ProfileFields } from './EditProfileForm.tsx'
 import { ProfileClosing } from './ProfileClosing.tsx'
 import { ProfileFooter } from './ProfileFooter.tsx'
 import { ProfileHero } from './ProfileHero.tsx'
@@ -28,7 +28,6 @@ export function ProfilePage() {
   const projects = useProjects(profile?.did)
   const { data: portfolio } = usePortfolioProfile(profile?.did)
   const auth = useAuth()
-  const save = useSavePortfolioProfile(profile?.did)
   const [editing, setEditing] = useState(false)
 
   if (isPending) {
@@ -65,7 +64,7 @@ export function ProfilePage() {
   }
 
   // bluesky gives back the handle the way it's actually spelled
-  const shownHandle = profile.handle ?? handle
+  const shownHandle = profile.handle
   // use the name from their portfolio first then bluesky and then just the handle
   const name = portfolio?.fullName || profile.displayName || shownHandle
   // same for the intro
@@ -79,7 +78,8 @@ export function ProfilePage() {
     <PageShell className={SHELL_CLASS}>
       <ProfileNav name={name} email={portfolio?.email} />
       {editing ? (
-        <EditProfileForm
+        <EditProfile
+          did={profile.did}
           // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
           initial={{
             fullName: name,
@@ -94,13 +94,7 @@ export function ProfilePage() {
             links: portfolio?.links ?? [],
             workSubtitle: portfolio?.workSubtitle ?? '',
           }}
-          saving={save.isPending}
-          failed={save.isError}
-          onSave={(fields) => save.mutate(fields, { onSuccess: () => setEditing(false) })}
-          onCancel={() => {
-            save.reset()
-            setEditing(false)
-          }}
+          onDone={() => setEditing(false)}
         />
       ) : (
         <>
@@ -136,5 +130,20 @@ export function ProfilePage() {
       <ProfileClosing handle={shownHandle} email={portfolio?.email} />
       <ProfileFooter name={name} />
     </PageShell>
+  )
+}
+
+// the form in place of the hero, saving to the signed in user's PDS
+function EditProfile({ did, initial, onDone }: { did: string; initial: ProfileFields; onDone: () => void }) {
+  const save = useSavePortfolioProfile(did)
+
+  return (
+    <EditProfileForm
+      initial={initial}
+      saving={save.isPending}
+      failed={save.isError}
+      onSave={(fields) => save.mutate(fields, { onSuccess: onDone })}
+      onCancel={onDone}
+    />
   )
 }

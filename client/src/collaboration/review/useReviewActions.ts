@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import projectLexicon, { type Collaborator, type EditCount } from '../../lexicons/com/at-folio/project.ts'
 import { signedInClient } from '../../profile/pds-client.ts'
+import { queryKeys } from '../../query/keys.ts'
 import { copyProject, type CopyProgress } from '../copy-project.ts'
 
 // after either action your project page has to show the new version
@@ -9,8 +10,8 @@ function useRefreshMyProject(myDid: string, myRkey: string) {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['project', myDid, myRkey] }),
-      queryClient.invalidateQueries({ queryKey: ['projects', myDid] }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.project.one(myDid, myRkey) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects(myDid) }),
     ])
 }
 
