@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import type { Project } from '../../profile/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
+import { ProjectArrangement } from './ProjectArrangement.tsx'
 
 type SelectedWorkProps = {
   handle: string
@@ -13,6 +15,7 @@ type SelectedWorkProps = {
   failed?: boolean
   // it's your own profile so you can add projects
   isOwner?: boolean
+  onSaveOrder?: (order: string[]) => Promise<unknown>
 }
 
 // grid of project cards, 2 columns on bigger screens and 1 on phones
@@ -23,31 +26,49 @@ export function SelectedWork({
   projects,
   failed,
   isOwner,
+  onSaveOrder,
 }: SelectedWorkProps) {
+  const [arranging, setArranging] = useState(false)
+  const [saved, setSaved] = useState(false)
   return (
     <section
       id="work"
       aria-labelledby="work-heading"
       className="border-t border-neutral-200 py-12 dark:border-neutral-800"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id="work-heading" className="text-2xl font-medium">
           Selected work
         </h2>
         {isOwner && (
-          <Link
-            to="/profile/$handle/project/new"
-            params={{ handle }}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
-            New project
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {!arranging && onSaveOrder && !failed && projects && projects.length > 1 && (
+              <button type="button" onClick={() => { setSaved(false); setArranging(true) }} className="rounded-lg border border-warm-gray px-4 py-2 text-sm text-ink hover:bg-warm-gray">Arrange projects</button>
+            )}
+            {!arranging && (
+              <Link
+                to="/profile/$handle/project/new"
+                params={{ handle }}
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+              >
+                New project
+              </Link>
+            )}
+          </div>
         )}
       </div>
       {subtitle && (
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{subtitle}</p>
       )}
-      <ProjectList handle={handle} projects={projects} failed={failed} />
+      {isOwner && arranging && onSaveOrder && projects && !failed ? (
+        <ProjectArrangement
+          handle={handle}
+          projects={projects}
+          onSave={async (order) => { await onSaveOrder(order); setSaved(true) }}
+          onDone={() => setArranging(false)}
+        />
+      ) : <ProjectList handle={handle} projects={projects} failed={failed} />}
+      {isOwner && saved && <p role="status" className="mt-4 text-sm text-taupe">Project order saved.</p>}
       {/* goes back up to the intro like the link under the grid in figma */}
       <a
         href="#about"

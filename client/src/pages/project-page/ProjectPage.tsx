@@ -6,7 +6,8 @@ import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
 import { CollaboratorUpdates } from './collaborators/CollaboratorUpdates.tsx'
 import { ProjectCredit } from './ProjectCredit.tsx'
 import { ProjectEditor } from './ProjectEditor.tsx'
-import { COVER_CLASS, ProjectDescription, ProjectLayout, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
+import { splitHeroModel } from './editor/sections.ts'
+import { COVER_CLASS, ProjectDescription, ProjectLayout, ProjectModelVisual, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
 import {
   editErrorMessage,
   useDeleteProject,
@@ -79,7 +80,7 @@ export function ProjectPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-10 lg:px-12">
       <Link
         to="/profile/$handle"
         params={{ handle }}
@@ -103,9 +104,10 @@ export function ProjectView({
   // only there on your own projects
   onEdit?: () => void
 }) {
+  const presentation = splitHeroModel(project.document, !!project.thumbnailUrl)
   return (
     <ProjectLayout
-      cover={project.thumbnailUrl && <img src={project.thumbnailUrl} alt="" className={COVER_CLASS} />}
+      cover={project.thumbnailUrl ? <img src={project.thumbnailUrl} alt="" className={COVER_CLASS} /> : presentation.hero ? <ProjectModelVisual node={presentation.hero} /> : undefined}
       title={
         <>
           <h1 className={TITLE_CLASS}>{project.title}</h1>
@@ -125,7 +127,7 @@ export function ProjectView({
         )
       }
     >
-      <ProjectDescription content={project.document} />
+      <ProjectDescription content={presentation.document} />
     </ProjectLayout>
   )
 }

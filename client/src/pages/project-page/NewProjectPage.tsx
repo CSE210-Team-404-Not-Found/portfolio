@@ -20,7 +20,7 @@ export function NewProjectPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-10 lg:px-12">
       <Link
         to="/profile/$handle"
         params={{ handle }}

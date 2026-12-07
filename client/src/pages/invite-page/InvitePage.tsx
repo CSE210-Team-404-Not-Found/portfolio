@@ -78,7 +78,7 @@ export function InvitePage() {
     )
   }
 
-  return <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">{body()}</main>
+  return <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-10 lg:px-12">{body()}</main>
 }
 
 function Status({ children }: { children: ReactNode }) {

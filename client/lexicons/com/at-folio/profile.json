@@ -75,6 +75,11 @@
             "maxGraphemes": 128,
             "description": "A line shown under the profile's list of projects."
           },
+          "projectOrder": {
+            "type": "array",
+            "items": { "type": "string", "format": "record-key", "maxLength": 512 },
+            "description": "Project record keys in the user's chosen display order. New projects follow this list; missing projects are ignored."
+          },
           "avatar": {
             "type": "blob",
             "accept": ["image/jpeg", "image/png", "image/webp"],

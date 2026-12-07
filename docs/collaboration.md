@@ -254,9 +254,12 @@ the Collaborators section. Tests that look up a collaborator by name use
   after a reload.
 - **The review page refuses** anyone you don't list, or who doesn't list you back.
 - **What the diff compares:** `documentToText` turns a description into plain text,
-  one block per paragraph. Formatting is dropped, and media becomes labels like
-  `[Image: Map]`, so adding or removing media counts as a change. Media URLs are left
-  out, since each copy points at its own owner's PDS.
+  one block per paragraph. Media becomes labels like `[Image: Map]`, and captions
+  become text, so adding or removing media or editing a caption counts as a change.
+  A separate presentation comparison warns about section layout, image width,
+  alignment and crop, model display size, and formatting changes, even when the
+  words are unchanged. Media URLs, blob references and section IDs are left out,
+  since each copy points at its own owner's PDS. See [Project editor](project-editor.md).
 - **Thumbnails** are compared by the `cid` in their URL. This depends on the URL format
   in `profile/blob-url.ts`.
 - **Keep mine** writes only the merged `edits`. Your content is unchanged.
@@ -282,8 +285,9 @@ the Collaborators section. Tests that look up a collaborator by name use
   (`vi.useFakeTimers({ toFake: ['Date'] })`), so requests still run.
 - **Invite links:** invite tests open the encoded form of the link, the way Copy invite
   link produces it.
-- **No end-to-end tests yet.** Everything runs against mocked servers. Playwright tests
-  on the local network wait on PR #35.
+- **End-to-end coverage:** Playwright tests in `client/e2e/` cover the local AT Protocol
+  network and sign-in. The collaboration page tests above use mocked servers;
+  there is no complete live-network collaboration flow test yet.
 
 ## Not built yet
 

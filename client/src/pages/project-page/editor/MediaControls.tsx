@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Editor, JSONContent } from '@tiptap/core'
+import type { Editor } from '@tiptap/core'
 import { Box, Download, FileUp, ImagePlus, Mic, Square, Video } from 'lucide-react'
 import {
   EditorError,
-  hasModel,
   insertMediaFile,
   insertMediaNode,
   MAX_MEDIA_SIZE,
   readDataUrl,
-  validateMedia,
   walkDocument,
 } from './media.ts'
+import { importProjectJson } from './import-project-json.ts'
 import { VideoDialog } from './VideoDialog.tsx'
 
 type MediaControlsProps = {
@@ -23,7 +22,6 @@ type MediaControlsProps = {
 }
 
 const MAX_RECORDING_MS = 120_000
-const MAX_IMPORT_SIZE = 30 * 1024 * 1024
 
 const buttonClass =
   'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:hover:bg-neutral-800'
@@ -141,32 +139,6 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
     setRecording(true)
   }
 
-  async function importJson(file: File) {
-    if (!/\.json$/i.test(file.name) || file.size > MAX_IMPORT_SIZE) {
-      throw new EditorError('Choose a Tiptap JSON file, up to 30 MB.')
-    }
-    let document
-    try {
-      document = editor.schema.nodeFromJSON(JSON.parse(await file.text()))
-      if (document.type !== editor.schema.topNodeType) throw new Error('not a document')
-      document.check()
-    } catch {
-      throw new EditorError('This is not a Tiptap document this editor supports.')
-    }
-    const content = document.toJSON() as JSONContent
-    // imported media belongs to another record so never reuse its blob references
-    walkDocument(content, (node) => {
-      if (node.attrs) delete node.attrs.mediaCid
-    })
-    const current = editor.getJSON()
-    validateMedia(
-      editor.isEmpty ? content : { type: 'doc', content: [...(current.content ?? []), ...(content.content ?? [])] },
-    )
-    if (hasModel(content)) await import('@google/model-viewer')
-    // replaces an empty document, otherwise adds to it at the cursor
-    if (editor.isEmpty) editor.commands.setContent(content, { errorOnInvalidContent: true })
-    else editor.chain().focus().insertContentAt(editor.state.selection.to, content.content ?? []).run()
-  }
 
   function downloadJson() {
     const content = editor.getJSON()
@@ -216,7 +188,9 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
           <Video size={18} aria-hidden="true" />
           Add video
         </button>
-        <button type="button" disabled={locked} onClick={() => jsonInput.current?.click()} className={buttonClass}>
+        <button type="button" disabled={locked} onClick={() => jsonInput.current?.click()} className={buttonClass}
+          onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = locked ? 'none' : 'copy' }}
+          onDrop={(event) => { event.preventDefault(); event.stopPropagation(); const file = event.dataTransfer.files[0]; if (file && !locked) void withBusy(() => importProjectJson(editor, file), 'Could not import this document.') }}>
           <FileUp size={18} aria-hidden="true" />
           Import JSON
         </button>
@@ -257,7 +231,7 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
             if (file) {
               void withBusy(async () => {
                 try {
-                  await importJson(file)
+                  await importProjectJson(editor, file)
                 } catch (error) {
                   // the draft is left as it was
                   throw new EditorError(`Could not import: ${messageOf(error, 'unexpected error.')}`)

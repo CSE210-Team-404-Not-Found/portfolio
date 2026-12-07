@@ -11,6 +11,8 @@ import { usePortfolioProfile } from '../../profile/usePortfolioProfile.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { useProjects } from '../../profile/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
+import { orderProjects } from '../../profile/project-order.ts'
+import { useSaveProjectOrder } from '../../profile/useSaveProjectOrder.ts'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in
@@ -19,9 +21,11 @@ export function ProfilePage() {
   const { data: profile, error, isPending, refetch } = useProfile(handle)
   // needs their did so this one waits for the bluesky profile to load first
   const projects = useProjects(profile?.did)
-  const { data: portfolio } = usePortfolioProfile(profile?.did)
+  const portfolioQuery = usePortfolioProfile(profile?.did)
+  const portfolio = portfolioQuery.data
   const auth = useAuth()
   const save = useSavePortfolioProfile(profile?.did)
+  const saveOrder = useSaveProjectOrder(profile?.did, profile?.displayName || profile?.handle || handle)
   const [editing, setEditing] = useState(false)
 
   if (isPending) {
@@ -135,12 +139,14 @@ export function ProfilePage() {
         </>
       )}
       <SelectedWork
+        key={profile.did}
         handle={shownHandle}
         name={name}
         subtitle={portfolio?.workSubtitle}
-        projects={projects.data}
+        projects={projects.data && orderProjects(projects.data, portfolio?.projectOrder)}
         failed={projects.isError}
         isOwner={isOwner}
+        onSaveOrder={isOwner && portfolioQuery.isSuccess ? saveOrder.mutateAsync : undefined}
       />
       <ProfileClosing handle={shownHandle} email={portfolio?.email} />
       <ProfileFooter name={name} />

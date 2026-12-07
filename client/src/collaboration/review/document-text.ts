@@ -20,6 +20,7 @@ export function documentToText(document: JSONContent): string {
     const label = mediaLabel(node)
     if (label) {
       blocks.push(label)
+      if (typeof node.attrs?.caption === 'string' && node.attrs.caption.trim()) blocks.push(node.attrs.caption)
       return
     }
     // a block of text, like a paragraph, heading or list item

@@ -98,9 +98,9 @@ describe('ProjectEditor', () => {
 
   it('formats the description from the toolbar', () => {
     renderEditor()
-    for (const name of ['Heading', 'Subheading', 'Bold', 'Italic', 'Bullet list', 'Numbered list']) {
+    for (const name of ['Subheading', 'Bold', 'Italic', 'Bullet list', 'Numbered list']) {
       fireEvent.click(screen.getByRole('button', { name }))
-      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name }), name).toHaveAttribute('aria-pressed', 'true')
     }
     // pressing a button keeps the selection in the description
     expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Bold' }))).toBe(false)
@@ -330,4 +330,84 @@ describe('ProjectEditor', () => {
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('keeps the draft across preview, section reordering and a save', async () => {
+    const { onSave } = renderEditor()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'A thoughtful portfolio' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'Built for everyone' } })
+    fireEvent.change(screen.getByLabelText('Section 1 title'), { target: { value: 'The idea' } })
+    await typeDescription('<p>First section content</p>')
+    fireEvent.click(screen.getByRole('button', { name: 'Add section' }))
+    fireEvent.change(screen.getByLabelText('Section 2 title'), { target: { value: 'The result' } })
+    fireEvent.change(screen.getByLabelText('Section 2 layout'), { target: { value: 'text-right' } })
+    await act(async () => {
+      const description = screen.getByRole('textbox', { name: 'Section 2 description' })
+      description.innerHTML = '<p>Second section content</p>'
+      fireEvent.input(description)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Move section 2 up' }))
+    expect(screen.getByLabelText('Section 1 title')).toHaveValue('The result')
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.getByRole('heading', { name: 'A thoughtful portfolio' })).toBeInTheDocument()
+    expect(screen.getByText('Second section content')).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
+    expect(screen.getByLabelText('Section 1 title')).toHaveValue('The result')
+    expect(screen.getByLabelText('Section 1 layout')).toHaveValue('text-right')
+    expect(screen.getByRole('textbox', { name: 'Section 2 description' })).toHaveTextContent('First section content')
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+    const saved = onSave.mock.calls[0][0].document.content
+    expect(saved[0]).toMatchObject({ type: 'heading', attrs: { sectionLayout: 'text-right' }, content: [{ type: 'text', text: 'The result' }] })
+    expect(saved[1].content[0].text).toBe('Second section content')
+    expect(saved[2].content[0].text).toBe('The idea')
+  })
+
+  it('omits empty authoring sections from a published draft', () => {
+    const { onSave } = renderEditor()
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Minimal project' } })
+    fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'A short introduction' } })
+    fireEvent.change(screen.getByLabelText('Section 1 title'), { target: { value: 'Empty notes' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add section' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.queryByRole('heading', { name: 'Design notes' })).toBeNull()
+    expect(screen.queryByText('Empty notes')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
+    expect(onSave.mock.calls[0][0].document).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] })
+  })
+
+  it('preserves section content when removal is cancelled', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    renderEditor()
+    await typeDescription('<p>Keep this work</p>')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove section 1' }))
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveTextContent('Keep this work')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove section 1' }))
+    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add section' })).toBeEnabled()
+  })
+  it('accepts a dropped thumbnail and retains the previous image after an invalid drop', () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:dropped-thumb')
+    renderEditor()
+    const target = screen.getByLabelText('Thumbnail').closest('label')!
+    const png = new File(['png'], 'download.PNG', { type: 'image/png' })
+    expect(fireEvent.drop(target, { dataTransfer: { files: [png] } })).toBe(false)
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:dropped-thumb')
+    fireEvent.drop(target, { dataTransfer: { files: [new File(['x'], 'wrong.txt', { type: 'text/plain' })] } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a JPEG')
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:dropped-thumb')
+  })
+
+  it('imports dropped JSON into the description and leaves it intact after an invalid import', async () => {
+    renderEditor()
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    document.elementFromPoint = () => description
+    const json = new File([JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Dropped research notes' }] }] })], 'notes.json', { type: 'application/json' })
+    fireEvent.drop(description, { dataTransfer: { files: [json], getData: () => '' } })
+    expect(await screen.findByText('Dropped research notes')).toBeInTheDocument()
+    fireEvent.drop(description, { dataTransfer: { files: [new File(['bad'], 'bad.json')], getData: () => '' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('not a Tiptap document')
+    expect(screen.getByText('Dropped research notes')).toBeInTheDocument()
+  })
+
 })

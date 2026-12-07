@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../auth/auth-context.ts'
 import { renderAt } from '../../test/render-at.tsx'
@@ -315,5 +315,92 @@ describe('ProfilePage', () => {
     renderAt('/profile/alice.test')
 
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('cancels a draft order without writing to the PDS', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+    fireEvent.click(await screen.findByRole('button', { name: 'Arrange projects' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move Study Bot earlier' }))
+    const work = within(screen.getByRole('region', { name: 'Selected work' }))
+    expect(work.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Study Bot', 'Bike Map'])
+    fireEvent.click(work.getByRole('button', { name: 'Cancel' }))
+    expect(work.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Bike Map', 'Study Bot'])
+    expect(sessionFetch).not.toHaveBeenCalled()
+  })
+
+  it('saves the order to your PDS without overwriting profile fields, and visitors see it on a fresh load', async () => {
+    savedPortfolio = {
+      uri: `at://${DID}/com.at-folio.profile/self`, cid: CID,
+      value: { $type: 'com.at-folio.profile', fullName: 'Alice Smith', description: 'My original intro', links: [{ label: 'GitHub', url: 'https://github.com/alice' }] },
+    }
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+    fireEvent.click(await screen.findByRole('button', { name: 'Arrange projects' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move Study Bot earlier' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }))
+    expect(await screen.findByText('Project order saved.')).toBeInTheDocument()
+    const put = sessionFetch.mock.calls.find(([path]) => path === '/xrpc/com.atproto.repo.putRecord')!
+    expect(JSON.parse(String(put[1].body))).toMatchObject({
+      repo: DID, collection: 'com.at-folio.profile', rkey: 'self', swapRecord: CID,
+      record: { fullName: 'Alice Smith', description: 'My original intro', links: [{ label: 'GitHub', url: 'https://github.com/alice' }], projectOrder: ['3lbreal02', '3lbreal01'] },
+    })
+
+    cleanup()
+    renderAt('/profile/alice.test')
+    await screen.findByRole('heading', { name: 'Study Bot' })
+    const work = within(screen.getByRole('region', { name: 'Selected work' }))
+    expect(work.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Study Bot', 'Bike Map'])
+    expect(screen.queryByRole('button', { name: 'Arrange projects' })).not.toBeInTheDocument()
+  })
+
+  it('allows dragging cards and creates the minimal portfolio record when there is none', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+    fireEvent.click(await screen.findByRole('button', { name: 'Arrange projects' }))
+    const list = screen.getByRole('list', { name: 'Project order' })
+    const cards = within(list).getAllByRole('listitem')
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
+    fireEvent.dragStart(cards[1], { dataTransfer })
+    fireEvent.dragOver(cards[0], { dataTransfer })
+    fireEvent.drop(cards[0], { dataTransfer })
+    expect(within(list).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Study Bot', 'Bike Map'])
+    expect(within(list).queryByRole('link')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }))
+    expect(await screen.findByText('Project order saved.')).toBeInTheDocument()
+    const create = sessionFetch.mock.calls.find(([path]) => path === '/xrpc/com.atproto.repo.createRecord')!
+    expect(JSON.parse(String(create[1].body))).toMatchObject({ rkey: 'self', record: { fullName: 'Alice', projectOrder: ['3lbreal02', '3lbreal01'] } })
+  })
+
+  it('retains the draft after a failed save and lets you retry', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+    fireEvent.click(await screen.findByRole('button', { name: 'Arrange projects' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move Study Bot earlier' }))
+    sessionFetch
+      .mockImplementationOnce(async () => Response.json({ error: 'RecordNotFound' }, { status: 400 }))
+      .mockImplementationOnce(async () => Response.json({ error: 'AuthRequired' }, { status: 403 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the order")
+    expect(savedPortfolio).toBeNull()
+    expect(within(screen.getByRole('list', { name: 'Project order' })).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Study Bot', 'Bike Map'])
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }))
+    expect(await screen.findByText('Project order saved.')).toBeInTheDocument()
+  })
+
+  it('keeps a saved order when you edit your profile later', async () => {
+    savedPortfolio = {
+      uri: `at://${DID}/com.at-folio.profile/self`, cid: CID,
+      value: { $type: 'com.at-folio.profile', fullName: 'Alice', projectOrder: ['3lbreal02', '3lbreal01'] },
+    }
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    await waitFor(() => expect(screen.getByLabelText('Full name')).toHaveValue('Alice'))
+    fireEvent.change(screen.getByLabelText('Job title'), { target: { value: 'Designer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    const put = sessionFetch.mock.calls.find(([path]) => path === '/xrpc/com.atproto.repo.putRecord')!
+    expect(JSON.parse(String(put[1].body)).record).toMatchObject({ jobTitle: 'Designer', projectOrder: ['3lbreal02', '3lbreal01'] })
   })
 })
