@@ -1,9 +1,9 @@
-// The network itself, at the ports in docs/local-network.md. These tell a
-// broken network apart from a broken client.
+// The network itself, at the ports network.ts chose. These tell a broken
+// network apart from a broken client.
 import { expect, test } from '@playwright/test'
 
-const PDS = 'http://localhost:2583'
-const APP_VIEW = 'http://localhost:2584'
+const PDS = process.env.E2E_PDS_URL!
+const APP_VIEW = process.env.E2E_APPVIEW_URL!
 
 test('the PDS resolves a seeded handle', async ({ request }) => {
   const res = await request.get(`${PDS}/xrpc/com.atproto.identity.resolveHandle`, {

@@ -2,18 +2,26 @@
 # and seeded accounts, and the Bluesky AppView, from @atproto/dev-env in one
 # container. `docker compose up`, then `npm run dev:docker` in client/.
 # See docs/local-network.md.
+#
+# The ports are the defaults. The end-to-end tests set the variables to free
+# ports so their network runs beside this one (client/e2e/network.ts). Host
+# and container ports match because the services advertise localhost:<port>.
 services:
   atproto:
     image: portfolio-atproto
     build: docker/atproto
     ports:
-      - "2581:2581" # introspection: GET / lists every service's URL and DID
-      - "2582:2582" # PLC directory
-      - "2583:2583" # PDS: sign-in, repositories, blobs
-      - "2584:2584" # Bluesky AppView
+      - "${INTROSPECT_PORT:-2581}:${INTROSPECT_PORT:-2581}" # introspection: GET / lists every service's URL and DID
+      - "${PLC_PORT:-2582}:${PLC_PORT:-2582}" # PLC directory
+      - "${PDS_PORT:-2583}:${PDS_PORT:-2583}" # PDS: sign-in, repositories, blobs
+      - "${APPVIEW_PORT:-2584}:${APPVIEW_PORT:-2584}" # Bluesky AppView
     environment:
       DB_POSTGRES_URL: postgresql://postgres:postgres@postgres:5432/postgres
       REDIS_HOST: redis:6379
+      INTROSPECT_PORT: ${INTROSPECT_PORT:-2581}
+      PLC_PORT: ${PLC_PORT:-2582}
+      PDS_PORT: ${PDS_PORT:-2583}
+      APPVIEW_PORT: ${APPVIEW_PORT:-2584}
     depends_on:
       postgres:
         condition: service_healthy
