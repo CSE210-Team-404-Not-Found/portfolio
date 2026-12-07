@@ -50,6 +50,7 @@ Frontend for the project: React + TypeScript (Vite), Tailwind CSS, TanStack Rout
 - Use Vitest and Testing Library.
 - Test behavior the user sees, not implementation details.
 - Add or update tests for the logic you change. Don't write tests for trivial markup.
+- End-to-end tests (Playwright, `e2e/`) are for whole flows that only a real PDS can show, like saving and reading back; see `docs/e2e-tests.md`. Everything else is a unit test.
 
 ## Before finishing a task
 
