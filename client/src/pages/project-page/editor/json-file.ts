@@ -11,7 +11,7 @@ function dropMediaCids(document: JSONContent) {
 }
 
 /** Adds a Tiptap JSON file to the description: in place of an empty one, otherwise at the cursor. */
-export async function importJson(editor: Editor, file: File) {
+export async function importJson(editor: Editor, file: File, position = editor.state.selection.to) {
   if (!/\.json$/i.test(file.name) || file.size > MAX_IMPORT_SIZE) {
     throw new EditorError('Choose a Tiptap JSON file, up to 30 MB.')
   }
@@ -31,7 +31,7 @@ export async function importJson(editor: Editor, file: File) {
   )
   await ensureModelViewer(content)
   if (editor.isEmpty) editor.commands.setContent(content, { errorOnInvalidContent: true })
-  else editor.chain().focus().insertContentAt(editor.state.selection.to, content.content ?? []).run()
+  else editor.commands.insertContentAt(position, content.content ?? [])
 }
 
 /** Downloads the description as `portfolio.json`, ready to import into another project. */

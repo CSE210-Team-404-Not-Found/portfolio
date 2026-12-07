@@ -10,7 +10,7 @@ test('makes a project with media, which its page and the profile read back from 
   const title = uniqueTitle('Bike Map')
 
   await page.getByRole('link', { name: 'New project' }).click()
-  await page.getByLabel('Title').fill(title)
+  await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Summary').fill('Bike racks around campus')
   await page.getByLabel('Thumbnail').setInputFiles(pngFile('thumb.png'))
   await expect(page.getByAltText('Project thumbnail')).toBeVisible()
@@ -49,7 +49,7 @@ test('changes a project and deletes it', async ({ page }) => {
   const projectUrl = page.url()
 
   await page.getByRole('button', { name: 'Edit project' }).click()
-  await page.getByLabel('Title').fill(`${title} v2`)
+  await page.getByLabel('Title', { exact: true }).fill(`${title} v2`)
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByRole('heading', { level: 1, name: `${title} v2` })).toBeVisible()
   // Still there after a reload, so it was saved rather than only shown.

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
-import { Bold, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered } from 'lucide-react'
+import { Bold, Heading3, Italic, Link as LinkIcon, List, ListOrdered } from 'lucide-react'
 
 type FormattingControlsProps = {
   editor: Editor
@@ -30,7 +30,6 @@ export function FormattingControls({ editor, onAddLink }: FormattingControlsProp
   const formatting = useEditorState({
     editor,
     selector: ({ editor }) => ({
-      heading: editor.isActive('heading', { level: 2 }),
       subheading: editor.isActive('heading', { level: 3 }),
       bold: editor.isActive('bold'),
       italic: editor.isActive('italic'),
@@ -42,9 +41,6 @@ export function FormattingControls({ editor, onAddLink }: FormattingControlsProp
 
   return (
     <div role="group" aria-label="Text formatting" className="flex flex-wrap gap-1">
-      {toolbarButton('Heading', formatting.heading, <Heading2 size={20} aria-hidden="true" />, () =>
-        editor.chain().focus().toggleHeading({ level: 2 }).run(),
-      )}
       {toolbarButton('Subheading', formatting.subheading, <Heading3 size={20} aria-hidden="true" />, () =>
         editor.chain().focus().toggleHeading({ level: 3 }).run(),
       )}

@@ -20,7 +20,7 @@ export function NewProjectPage() {
     auth.status === 'signed-in' && auth.session.did === profile.data?.did ? auth.session.did : undefined
 
   return (
-    <PageShell className="max-w-3xl py-10">
+    <PageShell className="max-w-7xl py-8 md:px-10 lg:px-12">
       <Link
         to="/profile/$handle"
         params={{ handle }}

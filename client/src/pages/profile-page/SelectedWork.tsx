@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { buttonClass } from '../../components/ui/button-class.ts'
-import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
+import { useState } from 'react'
 import type { Project } from '../../projects/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
+import { ProjectArrangement } from './ProjectArrangement.tsx'
+import { Button } from '../../components/ui/Button.tsx'
+import { buttonClass } from '../../components/ui/button-class.ts'
+import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 
 type SelectedWorkProps = {
   handle: string
@@ -15,6 +18,7 @@ type SelectedWorkProps = {
   failed?: boolean
   // it's your own profile so you can add projects
   isOwner?: boolean
+  onSaveOrder?: (order: string[]) => Promise<unknown>
 }
 
 // grid of project cards, 2 columns on bigger screens and 1 on phones
@@ -25,27 +29,49 @@ export function SelectedWork({
   projects,
   failed,
   isOwner,
+  onSaveOrder,
 }: SelectedWorkProps) {
+  const [arranging, setArranging] = useState(false)
+  const [saved, setSaved] = useState(false)
   return (
     <section
       id="work"
       aria-labelledby="work-heading"
       className="border-t border-neutral-200 py-12 dark:border-neutral-800"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id="work-heading" className="text-2xl font-medium">
           Selected work
         </h2>
         {isOwner && (
-          <Link to="/profile/$handle/project/new" params={{ handle }} className={buttonClass('secondary')}>
-            New project
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {!arranging && onSaveOrder && !failed && projects && projects.length > 1 && (
+              <Button variant="secondary" onClick={() => { setSaved(false); setArranging(true) }}>Arrange projects</Button>
+            )}
+            {!arranging && (
+              <Link
+                to="/profile/$handle/project/new"
+                params={{ handle }}
+                className={buttonClass('secondary')}
+              >
+                New project
+              </Link>
+            )}
+          </div>
         )}
       </div>
       {subtitle && (
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{subtitle}</p>
       )}
-      <ProjectList handle={handle} projects={projects} failed={failed} isOwner={isOwner} />
+      {isOwner && arranging && onSaveOrder && projects && !failed ? (
+        <ProjectArrangement
+          handle={handle}
+          projects={projects}
+          onSave={async (order) => { await onSaveOrder(order); setSaved(true) }}
+          onDone={() => setArranging(false)}
+        />
+      ) : <ProjectList handle={handle} projects={projects} failed={failed} isOwner={isOwner} />}
+      {isOwner && saved && <p role="status" className="mt-4 text-sm text-taupe">Project order saved.</p>}
       {/* goes back up to the intro like the link under the grid in figma */}
       <a
         href="#about"
@@ -74,19 +100,7 @@ function ProjectList({
     return (
       <p className="mt-2 text-neutral-600 dark:text-neutral-400">
         No projects yet.{' '}
-        {/* on your own page, the empty state is the invitation */}
-        {isOwner && (
-          <>
-            <Link
-              to="/profile/$handle/project/new"
-              params={{ handle }}
-              className="font-medium underline underline-offset-4"
-            >
-              Add your first project
-            </Link>{' '}
-            to start your portfolio.
-          </>
-        )}
+        {isOwner && <><Link to="/profile/$handle/project/new" params={{ handle }} className="font-medium underline underline-offset-4">Add your first project</Link>{' '}to start your portfolio.</>}
       </p>
     )
   }

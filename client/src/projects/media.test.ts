@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { JSONContent } from '@tiptap/core'
+import { Editor, type JSONContent } from '@tiptap/core'
 import { parseCid, type BlobRef } from '@atproto/lex'
-import { isYoutubeUrl } from './document-schema.ts'
+import { isYoutubeUrl, projectExtensions } from './document-schema.ts'
 import {
   dataUrlBlob,
   hydrateDocument,
   prepareDocument,
+  uploadDocument,
   validateMedia,
 } from './media.ts'
 
@@ -21,7 +22,84 @@ const document = (src = image): JSONContent => ({
 const IMAGE_CID = 'bafkreidbaxlmy5vpiabsl2knlcgoken6lp63w45ug7ofd3fehel5pjb6hu'
 const ref: BlobRef = { $type: 'blob', ref: parseCid(IMAGE_CID), mimeType: 'image/png', size: 5 }
 
+const presentation = {
+  widthPercent: 65, align: 'right', aspectRatio: '4:3', focalX: 30, focalY: 70, zoom: 1.5,
+  caption: 'The final enclosure',
+}
+const sectionHeading: JSONContent = {
+  type: 'heading', attrs: { level: 2, sectionId: 'enclosure', sectionLayout: 'text-left' },
+  content: [{ type: 'text', text: 'Enclosure design', marks: [{ type: 'bold' }] }],
+}
+const styledDocument = (): JSONContent => ({
+  type: 'doc',
+  content: [sectionHeading, { type: 'paragraph', content: [{ type: 'text', text: 'The design process.' }] }, {
+    type: 'image', attrs: { src: image, alt: 'A rounded enclosure', ...presentation },
+  }],
+})
+
+function blobText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsText(blob)
+  })
+}
+
 describe('project media storage', () => {
+  it('keeps section and image presentation through upload, PDS migration, and another save', async () => {
+    const source = styledDocument()
+    const original = JSON.stringify(source)
+    const uploadBlob = vi.fn().mockResolvedValue(ref)
+    const saved = await prepareDocument(source, uploadBlob, DID, 'https://old-pds.example', [])
+    expect(saved.document.content![0]).toEqual(sectionHeading)
+    expect(saved.document.content![2].attrs).toMatchObject({ ...presentation, mediaCid: IMAGE_CID })
+    expect(saved.media).toEqual([ref])
+    expect(JSON.stringify(source)).toBe(original)
+
+    const savedBeforeMigration = JSON.stringify(saved.document)
+    const reopened = hydrateDocument(saved.document, DID, 'https://new-pds.example', saved.media)
+    expect(reopened.content![0]).toEqual(sectionHeading)
+    expect(reopened.content![2].attrs).toMatchObject({ ...presentation, mediaCid: IMAGE_CID })
+    expect(reopened.content![2].attrs?.src).toContain('https://new-pds.example/')
+    expect(JSON.stringify(saved.document)).toBe(savedBeforeMigration)
+
+    const savedAgain = await prepareDocument(reopened, uploadBlob, DID, 'https://new-pds.example', saved.media)
+    expect(savedAgain.document).toEqual(reopened)
+    expect(savedAgain.media).toEqual([ref])
+    expect(uploadBlob).toHaveBeenCalledOnce()
+  })
+
+  it('publishes matching JSON and HTML with recoverable crops, captions, section metadata and blob refs', async () => {
+    const prepared = await prepareDocument(styledDocument(), vi.fn().mockResolvedValue(ref), DID, 'https://pds.example', [])
+    const uploads: Blob[] = []
+    await uploadDocument(prepared.document, async (blob) => { uploads.push(blob); return ref })
+    expect(uploads.map((blob) => blob.type)).toEqual(['application/json', 'text/html'])
+    expect(JSON.parse(await blobText(uploads[0]))).toEqual(prepared.document)
+    const html = await blobText(uploads[1])
+    const parsed = new DOMParser().parseFromString(html, 'text/html')
+    expect(parsed.querySelector('h2')?.getAttribute('data-section-id')).toBe('enclosure')
+    expect(parsed.querySelector('h2')?.getAttribute('data-section-layout')).toBe('text-left')
+    const figure = parsed.querySelector('figure[data-project-image]')!
+    expect(figure.getAttribute('data-media-cid')).toBe(IMAGE_CID)
+    expect(figure.getAttribute('data-width-percent')).toBe('65')
+    expect(figure.getAttribute('data-aspect-ratio')).toBe('4:3')
+    expect(figure.querySelector('figcaption')?.textContent).toBe(presentation.caption)
+    expect(figure.querySelector('img')?.getAttribute('src')).toBe(prepared.document.content![2].attrs?.src)
+    expect(figure.querySelector('img')?.style.objectPosition).toBe('30% 70%')
+    expect(figure.querySelector('img')?.style.transform).toBe('scale(1.5)')
+
+    const reopened = new Editor({ extensions: projectExtensions(), content: html })
+    try {
+      expect(reopened.getJSON().content![0].attrs).toMatchObject(sectionHeading.attrs!)
+      expect(reopened.getJSON().content!.find((node) => node.type === 'image')?.attrs).toMatchObject({
+        ...presentation, mediaCid: IMAGE_CID,
+      })
+    } finally {
+      reopened.destroy()
+    }
+  })
+
   it('uploads new media, points it at the pds, and reopens it from wherever they are now', async () => {
     const uploadBlob = vi.fn().mockResolvedValue(ref)
     const result = await prepareDocument(document(), uploadBlob, DID, 'https://my-pds.example', [])

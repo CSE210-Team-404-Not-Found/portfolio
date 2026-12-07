@@ -1,21 +1,22 @@
-import { Node, mergeAttributes } from '@tiptap/core'
+import { Extension, Node, mergeAttributes } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
-import Image from '@tiptap/extension-image'
 import Youtube from '@tiptap/extension-youtube'
+import { ProjectImage } from './project-image.ts'
+import { ProjectModel } from './ProjectModel.ts'
+import { sectionLayout } from './sections.ts'
 
 // styles the description in both the editor and the preview
 // tiptap renders plain html so the tags get styled from the outside
 export const DOCUMENT_CLASS = [
-  'space-y-4 leading-relaxed',
+  'space-y-4 leading-relaxed outline-none [&_.ProseMirror-selectednode]:outline-none',
   '[&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold',
   '[&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-semibold',
   '[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6',
   '[&_a]:underline [&_a]:underline-offset-4',
-  '[&_img]:mx-auto [&_img]:my-6 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg',
+  '[&_img]:block [&_img]:max-w-full',
   '[&_audio]:my-6 [&_audio]:block [&_audio]:w-full',
   '[&_iframe]:my-6 [&_iframe]:block [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_iframe]:rounded-lg',
-  '[&_model-viewer]:my-6 [&_model-viewer]:block [&_model-viewer]:h-96 [&_model-viewer]:w-full [&_model-viewer]:rounded-lg [&_model-viewer]:bg-neutral-100 dark:[&_model-viewer]:bg-neutral-800',
-  '[&_.ProseMirror-selectednode]:outline-2 [&_.ProseMirror-selectednode]:outline-offset-4 [&_.ProseMirror-selectednode]:outline-neutral-500',
+  '[&_model-viewer]:block [&_model-viewer]:w-full [&_model-viewer]:rounded-lg',
 ].join(' ')
 
 export function isYoutubeUrl(value: string) {
@@ -44,11 +45,27 @@ function mediaAttributes() {
   }
 }
 
-const ProjectImage = Image.extend({
-  addAttributes() {
-    return { ...this.parent?.(), mediaCid: { default: null, rendered: false } }
+// Section metadata stays on ordinary H2s, so older clients can still read the content.
+const SectionAttributes = Extension.create({
+  name: 'sectionAttributes',
+  addGlobalAttributes() {
+    return [{
+      types: ['heading'],
+      attributes: {
+        sectionId: {
+          default: null,
+          parseHTML: (element: HTMLElement) => element.getAttribute('data-section-id'),
+          renderHTML: (attrs: Record<string, unknown>) => attrs.sectionId ? { 'data-section-id': String(attrs.sectionId) } : {},
+        },
+        sectionLayout: {
+          default: 'stacked',
+          parseHTML: (element: HTMLElement) => sectionLayout(element.getAttribute('data-section-layout')),
+          renderHTML: (attrs: Record<string, unknown>) => ({ 'data-section-layout': sectionLayout(attrs.sectionLayout) }),
+        },
+      },
+    }]
   },
-}).configure({ allowBase64: true })
+})
 
 const AudioRecording = Node.create({
   name: 'audioRecording',
@@ -64,38 +81,6 @@ const AudioRecording = Node.create({
       'aria-label': 'Audio recording',
     }),
   ],
-})
-
-// model-viewer is loaded separately (and only when a project has a 3d model)
-const Model = Node.create({
-  name: 'model3d',
-  group: 'block',
-  atom: true,
-  addAttributes: mediaAttributes,
-  parseHTML: () => [{ tag: 'model-viewer[src]' }],
-  renderHTML: ({ HTMLAttributes }) => [
-    'model-viewer',
-    mergeAttributes(HTMLAttributes, {
-      'camera-controls': '',
-      'disable-pan': '',
-      'touch-action': 'pan-y',
-      alt: HTMLAttributes.alt || 'Interactive 3D model',
-    }),
-  ],
-  addNodeView() {
-    return ({ node }) => {
-      const dom = document.createElement('model-viewer')
-      dom.contentEditable = 'false'
-      dom.setAttribute('src', node.attrs.src)
-      dom.setAttribute('alt', node.attrs.alt || 'Interactive 3D model')
-      dom.setAttribute('camera-controls', '')
-      dom.setAttribute('disable-pan', '')
-      dom.setAttribute('touch-action', 'pan-y')
-      // dragging spins the model instead of moving the block
-      dom.addEventListener('dragstart', (event) => event.preventDefault())
-      return { dom, stopEvent: () => true, ignoreMutation: () => true }
-    }
-  },
 })
 
 export function projectExtensions() {
@@ -114,12 +99,16 @@ export function projectExtensions() {
         autolink: false,
         linkOnPaste: false,
         isAllowedUri: (url) => /^(https?:\/\/|mailto:)/i.test(url),
-        HTMLAttributes: { target: null, rel: 'noopener noreferrer' },
+        HTMLAttributes: {
+          target: '_blank', rel: 'noopener noreferrer',
+          class: "relative after:pointer-events-none after:absolute after:top-full after:left-0 after:z-30 after:mt-2 after:hidden after:w-max after:max-w-[min(18rem,75vw)] after:rounded-lg after:border after:border-warm-gray after:bg-surface after:px-3 after:py-2 after:text-xs after:font-normal after:break-all after:text-ink after:shadow-md after:content-[attr(href)] hover:after:block focus-visible:after:block",
+        },
       },
     }),
     ProjectImage,
+    SectionAttributes,
     Youtube.configure({ nocookie: true }),
     AudioRecording,
-    Model,
+    ProjectModel,
   ]
 }

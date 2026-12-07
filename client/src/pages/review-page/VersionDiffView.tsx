@@ -8,12 +8,20 @@ type VersionDiffViewProps = {
 
 // what's different in their version: removed words struck through in red, added words in green
 export function VersionDiffView({ diff, myThumbnailUrl, theirThumbnailUrl }: VersionDiffViewProps) {
-  if (diff.fields.length === 0 && !diff.thumbnailChanged) {
+  if (diff.fields.length === 0 && !diff.thumbnailChanged && !diff.layoutChanged) {
     return <p className="mt-6 text-neutral-600 dark:text-neutral-400">The text and thumbnail are the same in both versions.</p>
   }
 
   return (
     <div className="mt-6 space-y-8">
+      {diff.layoutChanged && (
+        <section className="rounded-lg border border-warm-gray bg-surface p-4">
+          <h2 className="text-sm font-medium text-ink">Layout or media presentation changed</h2>
+          <p className="mt-2 text-sm text-taupe">
+            Section layouts, image sizes, crops, or formatting differ. Taking their version also replaces these settings.
+          </p>
+        </section>
+      )}
       {diff.fields.map((field) => (
         <FieldDiffView key={field.field} diff={field} />
       ))}

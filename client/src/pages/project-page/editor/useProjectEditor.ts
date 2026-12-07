@@ -4,6 +4,7 @@ import { useEditor } from '@tiptap/react'
 import { DOCUMENT_CLASS, isYoutubeUrl, projectExtensions } from '../../../projects/document-schema.ts'
 import { messageOf } from '../../../projects/media.ts'
 import { insertMediaFile } from './insert-media.ts'
+import { importJson } from './json-file.ts'
 
 // the padding and negative margin cancel out so the text sits where it does on the page
 export const EDITABLE_CLASS =
@@ -16,13 +17,18 @@ type ProjectEditorOptions = {
   // a dropped file makes the editor busy until it's added, or couldn't be
   onMediaBusyChange: (busy: boolean) => void
   onMediaError: (message: string | undefined) => void
+  onUpdate?: (document: JSONContent) => void
+  onFocus?: () => void
+  label?: string
 }
 
 /** The description editor. A pasted YouTube link becomes a video, and a dropped file is added where it landed. */
-export function useProjectEditor({ content, saving, onMediaBusyChange, onMediaError }: ProjectEditorOptions) {
+export function useProjectEditor({ content, saving, onMediaBusyChange, onMediaError, onUpdate, onFocus, label = 'Description' }: ProjectEditorOptions) {
   const editor = useEditor({
     extensions: projectExtensions(),
     content: content ?? '',
+    onUpdate: ({ editor }) => onUpdate?.(editor.getJSON()),
+    onFocus,
     editorProps: {
       // a youtube link on its own becomes a video
       handlePaste: (view, event) => {
@@ -33,6 +39,13 @@ export function useProjectEditor({ content, saving, onMediaBusyChange, onMediaEr
         return true
       },
       // dropped files go where they were dropped
+      handleDOMEvents: {
+        dragover: (_view, event) => {
+          if (!event.dataTransfer?.types.includes('Files')) return false
+          event.preventDefault()
+          return true
+        },
+      },
       handleDrop: (view, event, _slice, moved) => {
         const file = event.dataTransfer?.files[0]
         if (moved || !file) return false
@@ -41,14 +54,14 @@ export function useProjectEditor({ content, saving, onMediaBusyChange, onMediaEr
         const position = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
         onMediaBusyChange(true)
         onMediaError(undefined)
-        insertMediaFile(editor, file, position)
+        void (file.name.toLowerCase().endsWith('.json') ? importJson(editor, file, position) : insertMediaFile(editor, file, position))
           .catch((cause) => onMediaError(messageOf(cause, 'Could not add this file.')))
           .finally(() => onMediaBusyChange(false))
         return true
       },
       attributes: {
         role: 'textbox',
-        'aria-label': 'Description',
+        'aria-label': label,
         'aria-multiline': 'true',
         class: `min-h-48 ${EDITABLE_CLASS} ${DOCUMENT_CLASS}`,
       },

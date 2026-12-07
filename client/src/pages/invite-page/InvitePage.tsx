@@ -82,5 +82,5 @@ export function InvitePage() {
     )
   }
 
-  return <PageShell className="max-w-3xl py-10">{body()}</PageShell>
+  return <PageShell className="max-w-7xl py-8 md:px-10 lg:px-12">{body()}</PageShell>
 }

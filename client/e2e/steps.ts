@@ -26,7 +26,7 @@ export async function signIn(page: Page, handle: string) {
 /** From the signed-in account's profile, makes a project and waits for its page. */
 export async function createProject(page: Page, title: string, summary: string, description: string) {
   await page.getByRole('link', { name: 'New project' }).click()
-  await page.getByLabel('Title').fill(title)
+  await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Summary').fill(summary)
   // The description is a rich text editor, which takes typing rather than fill.
   await page.getByRole('textbox', { name: 'Description' }).click()

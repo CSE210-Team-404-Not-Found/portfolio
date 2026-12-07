@@ -13,7 +13,7 @@ import {
 type RecordInput<T extends RecordSchema> = Omit<Infer<T>, '$type'>
 
 /** The record isn't there, like when someone hasn't made a portfolio profile yet. */
-function isRecordNotFound(error: unknown) {
+export function isRecordNotFound(error: unknown) {
   return error instanceof XrpcResponseError && error.error === 'RecordNotFound'
 }
 

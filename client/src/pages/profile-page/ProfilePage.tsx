@@ -19,6 +19,8 @@ import { usePortfolioProfile, type PortfolioProfile } from '../../profile/usePor
 import { ProfileNotFoundError, useProfile, type Profile } from '../../profile/useProfile.ts'
 import { useProjects } from '../../projects/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
+import { useSaveProjectOrder } from '../../profile/useSaveProjectOrder.ts'
+import { orderProjects } from '../../profile/project-order.ts'
 
 // wider than the other pages, to fit the two-column hero and the project grid
 const SHELL_CLASS = 'max-w-5xl py-8 sm:px-6'
@@ -30,7 +32,9 @@ export function ProfilePage() {
   const { data: profile, error, isPending, refetch } = useProfile(handle)
   // needs their did so this one waits for the bluesky profile to load first
   const projects = useProjects(profile?.did)
-  const { data: portfolio } = usePortfolioProfile(profile?.did)
+  const portfolioQuery = usePortfolioProfile(profile?.did)
+  const portfolio = portfolioQuery.data
+  const saveOrder = useSaveProjectOrder(profile?.did, profile?.displayName || profile?.handle || handle)
   const auth = useAuth()
   const [editing, setEditing] = useState(false)
   // the tab's title: their name once it's here, or why there isn't one
@@ -136,12 +140,14 @@ export function ProfilePage() {
         </>
       )}
       <SelectedWork
+        key={profile.did}
         handle={shownHandle}
         name={name}
         subtitle={portfolio?.workSubtitle}
-        projects={projects.data}
+        projects={portfolioQuery.isPending ? undefined : projects.data && orderProjects(projects.data, portfolio?.projectOrder)}
         failed={projects.isError}
         isOwner={isOwner}
+        onSaveOrder={isOwner && portfolioQuery.isSuccess ? saveOrder.mutateAsync : undefined}
       />
       <ProfileClosing handle={shownHandle} email={portfolio?.email} />
       <ProfileFooter name={name} />

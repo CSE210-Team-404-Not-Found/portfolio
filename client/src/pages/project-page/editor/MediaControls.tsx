@@ -83,7 +83,14 @@ export function MediaControls({ editor, disabled, busy, onBusyChange, onError }:
           <Video size={18} aria-hidden="true" />
           Add video
         </button>
-        <button type="button" disabled={locked} onClick={() => jsonInput.current?.click()} className={buttonClass}>
+        <button type="button" disabled={locked} onClick={() => jsonInput.current?.click()} className={buttonClass}
+          onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = locked ? 'none' : 'copy' }}
+          onDrop={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            const file = event.dataTransfer.files[0]
+            if (file && !locked) void withBusy(() => importJson(editor, file), 'Could not import this document.')
+          }}>
           <FileUp size={18} aria-hidden="true" />
           Import JSON
         </button>
