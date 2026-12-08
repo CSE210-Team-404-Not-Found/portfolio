@@ -23,8 +23,8 @@ export function Header() {
   return (
     <header className="border-b border-ink/0">
       <div className="mx-auto flex h-12 w-full items-center justify-between px-6 md:px-8 lg:w-[80vw] lg:px-0">
-        <Link to="/" className="text-sm font-bold tracking-[-0.02em]">
-          ATFolio
+        <Link to="/" className="shrink-0">
+          <img src="/brand/atfolio-lockup.svg" alt="ATFolio" className="h-8 w-auto" />
         </Link>
         {auth.status === 'signed-out' && (
           <div className="hidden items-center gap-7 text-label text-ink/70 md:flex">
