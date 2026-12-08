@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.9.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.8.0...client-v0.9.0) (2026-12-08)
+
+
+### Features
+
+* **collaboration:** implement group invite link and comprehensive multi-user e2e tests for collaboration feature ([#89](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/89)) ([5c38292](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/5c3829221c6df30bc61d8c4b9d6fb078160414cf))
+* show both email and bluesky contact in bottom contact pill ([#91](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/91)) ([0d67998](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/0d679980865ecd23e3e83e29482be3a633d1c738))
+
+
+### Bug Fixes
+
+* decline invite to profile ([#95](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/95)) ([6c96663](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/6c966631c73d6afabb5ca0c99987e3bdf2d18ec6))
+* dropdown not working on mobile -&gt; cannot logout ([#92](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/92)) ([0fa7a38](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/0fa7a385a850ab7b6c0992d753f0de06de71c7fa))
+* only login success routes to profile instead of global on landing ([#90](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/90)) ([2c852b2](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/2c852b29fde9da61ef3897913df64ee7e5dd0de7))
+
 ## [0.8.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.7.0...client-v0.8.0) (2026-12-08)
 
 
