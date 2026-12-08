@@ -248,10 +248,11 @@ describe('ProfilePage', () => {
     renderAt('/profile/alice.test', signedInAs(DID))
 
     expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'New project' })).toHaveAttribute(
-      'href',
-      '/profile/alice.test/project/new',
-    )
+    // a ghost card after the projects starts a new one
+    const ghost = await screen.findByRole('link', { name: 'Add a project' })
+    expect(ghost).toHaveAttribute('href', '/profile/alice.test/project/new')
+    expect(ghost.closest('li')?.nextElementSibling).toBeNull()
+    expect(ghost.closest('li')?.previousElementSibling).toHaveTextContent('Study Bot')
   })
 
   it("doesn't show edit profile on someone else's page", async () => {
@@ -262,7 +263,7 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
     // but anyone can pass the page on
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New project' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add a project' })).not.toBeInTheDocument()
   })
 
   it('opens the edit form with what is showing and cancel closes it', async () => {

@@ -15,7 +15,7 @@ export function ProjectCard({ handle, project, index, linked = true }: ProjectCa
 
   const content = (
     <>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-900">
+      <div className="relative aspect-[2/1] overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-900">
         {/* no thumbnail means it just stays a grey box */}
         {project.thumbnailUrl && (
           <img src={project.thumbnailUrl} alt="" draggable={false} className="h-full w-full object-cover" />

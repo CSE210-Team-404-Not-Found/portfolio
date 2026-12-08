@@ -9,7 +9,7 @@ test('makes a project with media, which its page and the profile read back from 
   await signIn(page, ALICE)
   const title = uniqueTitle('Bike Map')
 
-  await page.getByRole('link', { name: 'New project' }).click()
+  await page.getByRole('link', { name: /^Add (a|your first) project$/ }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Summary').fill('Bike racks around campus')
   await page.getByLabel('Thumbnail').setInputFiles(pngFile('thumb.png'))

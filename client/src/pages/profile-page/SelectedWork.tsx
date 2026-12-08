@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { Project } from '../../projects/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
 import { ProjectArrangement } from './ProjectArrangement.tsx'
 import { Button } from '../../components/ui/Button.tsx'
-import { buttonClass } from '../../components/ui/button-class.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 
 type SelectedWorkProps = {
@@ -47,15 +47,6 @@ export function SelectedWork({
           <div className="flex flex-wrap items-center gap-3">
             {!arranging && onSaveOrder && !failed && projects && projects.length > 1 && (
               <Button variant="secondary" onClick={() => { setSaved(false); setArranging(true) }}>Arrange projects</Button>
-            )}
-            {!arranging && (
-              <Link
-                to="/profile/$handle/project/new"
-                params={{ handle }}
-                className={buttonClass('secondary')}
-              >
-                New project
-              </Link>
             )}
           </div>
         )}
@@ -111,6 +102,19 @@ function ProjectList({
           <ProjectCard handle={handle} project={project} index={i} />
         </li>
       ))}
+      {isOwner && (
+        <li>
+          {/* a ghost card at the end of the grid that starts a new project */}
+          <Link
+            to="/profile/$handle/project/new"
+            params={{ handle }}
+            className="flex aspect-[2/1] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-beige text-sm font-medium text-taupe transition-colors hover:bg-warm-gray/40"
+          >
+            <Plus size={20} aria-hidden="true" />
+            Add a project
+          </Link>
+        </li>
+      )}
     </ul>
   )
 }
