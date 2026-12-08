@@ -284,6 +284,20 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
   })
 
+  it('opens the edit form in a popup over the profile', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    const popup = screen.getByRole('dialog', { name: 'Edit profile' })
+    expect(within(popup).getByRole('form', { name: 'Edit profile' })).toBeInTheDocument()
+    // the profile is still there behind it
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Close dialog' }))
+    expect(screen.queryByRole('dialog', { name: 'Edit profile' })).not.toBeInTheDocument()
+  })
+
   it('saves your edits to your pds and shows them', async () => {
     mockProfileResponse(200, {
       did: DID,
@@ -302,8 +316,8 @@ describe('ProfilePage', () => {
     fireEvent.change(screen.getByLabelText('Intro'), { target: { value: 'I draw things' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    // the form closes and the edit button comes back once it's saved
-    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    // the popup closes once it's saved
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument())
     expect(screen.getByText('I draw things')).toBeInTheDocument()
     expect(screen.getByText('Designer')).toBeInTheDocument()
     // went to putRecord as alice's profile record
@@ -415,7 +429,7 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(screen.getByLabelText('Full name')).toHaveValue('Alice'))
     fireEvent.change(screen.getByLabelText('Job title'), { target: { value: 'Designer' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument())
     const put = sessionFetch.mock.calls.find(([path]) => path === '/xrpc/com.atproto.repo.putRecord')!
     expect(JSON.parse(String(put[1].body)).record).toMatchObject({ jobTitle: 'Designer', projectOrder: ['3lbreal02', '3lbreal01'] })
   })

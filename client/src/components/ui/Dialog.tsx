@@ -38,9 +38,10 @@ export function Dialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className={`m-auto w-full rounded-xl bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/40 dark:bg-neutral-900 dark:text-neutral-100 ${wide ? 'max-w-[min(94vw,80rem)]' : 'max-w-md'}`}
+      className={`m-auto w-full overflow-hidden rounded-xl bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/40 dark:bg-neutral-900 dark:text-neutral-100 ${wide ? 'max-w-[min(94vw,80rem)]' : 'max-w-xl'}`}
     >
-      <div className="p-5">
+      {/* scrolls inside the dialog so its rounded corners clip the scrollbar */}
+      <div className="mr-1.5 max-h-[calc(100dvh-3rem)] overflow-y-auto p-5 [scrollbar-width:thin]">
         <header className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-medium">{title}</h2>
           <button

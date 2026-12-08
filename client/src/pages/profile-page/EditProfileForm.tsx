@@ -17,7 +17,7 @@ type EditProfileFormProps = {
 
 const MAX_LINKS = 6
 
-// shows up in place of the hero when you click Edit profile on your own page
+// shows up in a popup when you click Edit profile on your own page
 // name, job title and intro use the limits in Max's profile lexicon
 // the rest aren't in it yet so the limits are made up for now
 export function EditProfileForm({
@@ -54,7 +54,7 @@ export function EditProfileForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} aria-label="Edit profile" className="max-w-xl space-y-5 py-12">
+    <form onSubmit={handleSubmit} aria-label="Edit profile" className="space-y-5">
       {textField('fullName', 'Full name', 64)}
       {textField('jobTitle', 'Job title', 128, 'Software engineer')}
       {textField('headline', 'Headline', 100, 'Curiosity, in many forms.')}

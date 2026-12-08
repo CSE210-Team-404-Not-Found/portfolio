@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
 import { ShareButton } from '../../components/ShareButton.tsx'
 import { Button } from '../../components/ui/Button.tsx'
+import { Dialog } from '../../components/ui/Dialog.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
@@ -88,58 +89,57 @@ export function ProfilePage() {
   return (
     <PageShell className={SHELL_CLASS}>
       <ProfileNav name={name} email={portfolio?.email} />
-      {editing ? (
-        <EditProfile
-          did={profile.did}
-          // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
-          initial={{
-            fullName: name,
-            jobTitle: portfolio?.jobTitle ?? '',
-            headline: portfolio?.headline ?? '',
-            tagline: portfolio?.tagline ?? '',
-            availability: portfolio?.availability ?? '',
-            description: intro ?? '',
-            location: portfolio?.location ?? '',
-            openTo: portfolio?.openTo ?? '',
-            email: portfolio?.email ?? '',
-            links: portfolio?.links ?? [],
-            workSubtitle: portfolio?.workSubtitle ?? '',
-          }}
-          onDone={() => setEditing(false)}
-        />
-      ) : (
-        <>
-          <ProfileHero
-            name={name}
-            jobTitle={portfolio?.jobTitle}
-            headline={portfolio?.headline}
-            tagline={portfolio?.tagline}
-            availability={portfolio?.availability}
-            intro={intro}
-            location={portfolio?.location}
-            openTo={portfolio?.openTo}
-            links={portfolio?.links}
-            email={portfolio?.email}
-            actions={
-              <>
-                {/* a nudge until they've set up their portfolio profile */}
-                {isOwner && portfolio === null && (
-                  <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                    Add a headline and an intro so visitors know what you do.
-                  </p>
-                )}
-                <div className="flex gap-2">
-                  <ShareButton title={name} />
-                  {isOwner && (
-                    <Button variant="secondary" onClick={() => setEditing(true)}>
-                      Edit profile
-                    </Button>
-                  )}
-                </div>
-              </>
-            }
+      <ProfileHero
+        name={name}
+        jobTitle={portfolio?.jobTitle}
+        headline={portfolio?.headline}
+        tagline={portfolio?.tagline}
+        availability={portfolio?.availability}
+        intro={intro}
+        location={portfolio?.location}
+        openTo={portfolio?.openTo}
+        links={portfolio?.links}
+        email={portfolio?.email}
+        actions={
+          <>
+            {/* a nudge until they've set up their portfolio profile */}
+            {isOwner && portfolio === null && (
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                Add a headline and an intro so visitors know what you do.
+              </p>
+            )}
+            <div className="flex gap-2">
+              <ShareButton title={name} />
+              {isOwner && (
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                  Edit profile
+                </Button>
+              )}
+            </div>
+          </>
+        }
+      />
+      {editing && (
+        <Dialog title="Edit profile" onClose={() => setEditing(false)}>
+          <EditProfile
+            did={profile.did}
+            // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
+            initial={{
+              fullName: name,
+              jobTitle: portfolio?.jobTitle ?? '',
+              headline: portfolio?.headline ?? '',
+              tagline: portfolio?.tagline ?? '',
+              availability: portfolio?.availability ?? '',
+              description: intro ?? '',
+              location: portfolio?.location ?? '',
+              openTo: portfolio?.openTo ?? '',
+              email: portfolio?.email ?? '',
+              links: portfolio?.links ?? [],
+              workSubtitle: portfolio?.workSubtitle ?? '',
+            }}
+            onDone={() => setEditing(false)}
           />
-        </>
+        </Dialog>
       )}
       <SelectedWork
         key={profile.did}
@@ -162,7 +162,7 @@ function nameOf(profile: Profile, portfolio: PortfolioProfile | null | undefined
   return portfolio?.fullName || profile.displayName || profile.handle
 }
 
-// the form in place of the hero, saving to the signed in user's PDS
+// the form in the edit profile popup, saving to the signed in user's PDS
 function EditProfile({ did, initial, onDone }: { did: DidString; initial: ProfileFields; onDone: () => void }) {
   const save = useSavePortfolioProfile(did)
 

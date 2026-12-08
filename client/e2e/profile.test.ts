@@ -19,7 +19,8 @@ test('edits the portfolio profile, which visitors then see', async ({ page }) =>
   await form.getByLabel('Link 1 url').fill('https://github.com/bob')
   await form.getByRole('button', { name: 'Save', exact: true }).click()
 
-  // The page shows the saved record in place of the form.
+  // The popup closes and the page shows the saved record.
+  await expect(form).toHaveCount(0)
   const about = page.getByRole('region', { name: 'About' })
   await expect(about.getByRole('heading', { level: 1, name: 'Curiosity, in many forms.' })).toBeVisible()
   await expect(about.getByText('Software engineer')).toBeVisible()
