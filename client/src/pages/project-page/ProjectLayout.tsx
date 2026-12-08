@@ -5,7 +5,7 @@ import { DOCUMENT_CLASS, projectExtensions } from '../../projects/document-schem
 import { hasVisibleContent, isMediaNode, splitProjectSections, type ProjectSection } from '../../projects/sections.ts'
 
 // the project page and the editor share these so editing looks like the page itself
-export const COVER_CLASS = 'aspect-[4/3] w-full rounded-2xl object-cover'
+export const COVER_CLASS = 'aspect-[2/1] w-full rounded-2xl object-cover'
 export const TITLE_CLASS = 'text-[clamp(2.5rem,5.5vw,5.5rem)] leading-[1.02] font-semibold tracking-[-0.055em] text-ink'
 export const SUMMARY_CLASS = 'text-lg leading-relaxed text-taupe md:text-xl'
 
