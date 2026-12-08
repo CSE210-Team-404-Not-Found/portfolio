@@ -94,7 +94,7 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
         >
           {preview ? <ProjectDescription content={presentation.document} /> : <div>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-t border-warm-gray pt-8">
-              <div><h2 className="text-3xl font-medium tracking-tight text-ink">Design notes</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-taupe">Tell your story in sections. Add only what you need; empty sections stay off your public page.</p></div>
+              <div><h2 className="text-2xl font-medium text-ink">Design notes</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-taupe">Tell your story in sections. Add only what you need; empty sections stay off your public page.</p></div>
               <span className="text-xs text-taupe">{sections.length} {sections.length === 1 ? 'section' : 'sections'}</span>
             </div>
             <div className="space-y-6">

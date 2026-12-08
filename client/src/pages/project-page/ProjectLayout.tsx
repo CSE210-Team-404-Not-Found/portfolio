@@ -6,7 +6,8 @@ import { hasVisibleContent, isMediaNode, splitProjectSections, type ProjectSecti
 
 // the project page and the editor share these so editing looks like the page itself
 export const COVER_CLASS = 'aspect-[2/1] w-full rounded-2xl object-cover'
-export const TITLE_CLASS = 'text-[clamp(2.5rem,5.5vw,5.5rem)] leading-[1.02] font-semibold tracking-[-0.055em] text-ink'
+// the same size and weight as the headline on the profile page
+export const TITLE_CLASS = 'text-4xl text-ink sm:text-5xl md:text-6xl'
 export const SUMMARY_CLASS = 'text-lg leading-relaxed text-taupe md:text-xl'
 
 type ProjectLayoutProps = {
@@ -86,7 +87,7 @@ export function ProjectDescription({ content }: { content: JSONContent }) {
   return (
     <div ref={container} className="border-t border-warm-gray pb-12">
       <div className="flex items-baseline justify-between gap-4 py-9 md:py-12">
-        <h2 className="text-3xl font-semibold tracking-[-0.04em] md:text-5xl">Design Notes</h2>
+        <h2 className="text-2xl font-medium">Design Notes</h2>
         {named.length > 1 && <span className="hidden text-xs text-taupe sm:block">The thinking behind the work</span>}
       </div>
       <div className={`grid items-start gap-8 lg:gap-16 ${named.length > 1 ? 'lg:grid-cols-[13rem_minmax(0,1fr)]' : ''}`}>
@@ -110,7 +111,7 @@ export function ProjectDescription({ content }: { content: JSONContent }) {
               data-project-section=""
               className="scroll-mt-8 border-b border-warm-gray pb-10 not-first:pt-10 last:border-b-0 last:pb-0 md:pb-14 md:not-first:pt-14 md:last:pb-0"
             >
-              {section.title.trim() && <h3 className="mb-6 break-words text-2xl leading-tight font-semibold tracking-[-0.035em] md:text-3xl">{section.title}</h3>}
+              {section.title.trim() && <h3 className="mb-6 break-words text-xl leading-tight font-medium">{section.title}</h3>}
               <SectionContent section={section} />
             </section>
           ))}
