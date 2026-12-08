@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Auth, AuthContext, type AuthSession, type AuthState } from '../../auth/auth-context.ts'
 import { authError } from '../../auth/errors.ts'
 import { createAppRouter } from '../../router.ts'
@@ -66,6 +66,10 @@ beforeEach(() => {
     'fetch',
     vi.fn(async () => new Response('{}', { status: 404 })),
   )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('LoginPage', () => {
@@ -204,7 +208,7 @@ describe('Header', () => {
     renderApp({ initial: { status: 'signed-in', session: MAYA }, signOut }, '/')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await user.click(await screen.findByRole('button', { name: 'Log out' }))
 
     expect(signOut).toHaveBeenCalled()
     expect(await screen.findByRole('link', { name: /Sign in with Bluesky/ })).toBeInTheDocument()
@@ -248,6 +252,47 @@ describe('Header', () => {
 
     const link = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
     expect(link).toHaveAttribute('href', '/profile/maya.bsky.social')
+  })
+
+  it('opens the menu on tap on a touch screen, with a link to your profile', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const router = renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/profile/alice.test')
+    const user = userEvent.setup()
+
+    const avatar = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
+    await user.click(avatar)
+
+    expect(router.state.location.pathname).toBe('/profile/alice.test')
+    expect(avatar).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile/maya.bsky.social'))
+    expect(avatar).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('closes the tapped-open menu with a tap outside it', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/profile/alice.test')
+    const user = userEvent.setup()
+
+    const avatar = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
+    await user.click(avatar)
+    expect(avatar).toHaveAttribute('aria-expanded', 'true')
+    await user.click(document.body)
+
+    expect(avatar).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('goes straight to your profile when the avatar is clicked with a mouse', async () => {
+    const router = renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/profile/alice.test')
+    const user = userEvent.setup()
+
+    const avatar = await screen.findByRole('link', { name: /@maya\.bsky\.social/ })
+    expect(avatar).not.toHaveAttribute('aria-expanded')
+    await user.click(avatar)
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile/maya.bsky.social'))
   })
 
   it('links to your profile by did when the handle is unconfirmed', async () => {

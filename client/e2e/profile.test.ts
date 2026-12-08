@@ -32,7 +32,7 @@ test('edits the portfolio profile, which visitors then see', async ({ page }) =>
 
   // Visitors who aren't signed in see the same, read from Bob's PDS, without the editing controls.
   await page.getByRole('banner').getByText(`@${BOB}`).hover()
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page.getByRole('banner').getByRole('link', { name: /Sign in with Bluesky/ })).toBeVisible()
   await page.goto(`/profile/${BOB}`)
   await expect(about.getByRole('heading', { level: 1, name: 'Curiosity, in many forms.' })).toBeVisible()

@@ -177,7 +177,7 @@ export function useDeleteProject(did: DidString, rkey: string) {
 export function editErrorMessage(error: Error, whatFailed: string) {
   if (error instanceof EditorError) return error.message
   if (isNotAllowed(error)) {
-    return "This session can't change your projects. Sign out and sign in again to grant project access."
+    return "This session can't change your projects. Log out and sign in again to grant project access."
   }
   return `${whatFailed} Check your connection and try again.`
 }
