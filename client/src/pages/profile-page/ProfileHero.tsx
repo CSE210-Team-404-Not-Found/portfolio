@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ProfileLink } from '../../profile/usePortfolioProfile.ts'
 
 type ProfileHeroProps = {
@@ -11,10 +12,12 @@ type ProfileHeroProps = {
   openTo?: string
   links?: ProfileLink[]
   email?: string
+  // share and edit, in a row under both sides
+  actions?: ReactNode
 }
 
 // big section at the top of the figma profile page
-// left side is job title + headline and right side is the intro + links
+// left side is job title + headline and right side is the intro + links, with the buttons under both
 // everything but the name is optional and just doesn't show if it's empty
 export function ProfileHero({
   name,
@@ -27,12 +30,13 @@ export function ProfileHero({
   openTo,
   links = [],
   email,
+  actions,
 }: ProfileHeroProps) {
   // email goes at the end of the links like in figma
   const allLinks = email ? [...links, { label: 'Email', url: `mailto:${email}` }] : links
 
   return (
-    <section id="about" aria-label="About" className="grid gap-8 py-12 md:grid-cols-12 md:py-16">
+    <section id="about" aria-label="About" className="grid gap-x-8 pt-8 pb-4 md:grid-cols-12 md:pt-10">
       <div className="md:col-span-7">
         {jobTitle && (
           <p className="text-xs font-medium tracking-wider text-neutral-500 uppercase dark:text-neutral-400">
@@ -50,7 +54,7 @@ export function ProfileHero({
         )}
       </div>
 
-      <div className="md:col-span-5 md:pt-8">
+      <div className="mt-8 md:col-span-5 md:mt-0 md:pt-8">
         {intro && <p className="whitespace-pre-line break-words">{intro}</p>}
 
         {(location || openTo) && (
@@ -77,6 +81,8 @@ export function ProfileHero({
           </ul>
         )}
       </div>
+
+      {actions && <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 md:col-span-12">{actions}</div>}
     </section>
   )
 }
