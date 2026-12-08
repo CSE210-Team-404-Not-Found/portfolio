@@ -15,13 +15,16 @@ type ProjectLayoutProps = {
   summary: ReactNode
   // next to the title, like the edit button
   action?: ReactNode
+  // a bar between two lines above the header, like the editor's preview toggle
+  toolbar?: ReactNode
   // the description
   children: ReactNode
 }
 
-export function ProjectLayout({ cover, title, summary, action, children }: ProjectLayoutProps) {
+export function ProjectLayout({ cover, title, summary, action, toolbar, children }: ProjectLayoutProps) {
   return (
     <article className="mt-8 text-ink">
+      {toolbar && <div className="border-t border-warm-gray py-4">{toolbar}</div>}
       <header className={`grid items-center gap-10 border-t border-warm-gray py-10 md:py-16 ${cover ? 'lg:grid-cols-[0.9fr_1.1fr] lg:gap-16' : ''}`}>
         <div className="min-w-0">
           <p className="mb-5 text-xs tracking-[0.18em] text-taupe uppercase">A project by its makers</p>
