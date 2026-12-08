@@ -90,6 +90,11 @@
             "maxLength": 100,
             "items": { "type": "ref", "ref": "#editCount" },
             "description": "How many edits from each person this copy includes. Used to tell which copy is ahead, or whether two copies were edited at the same time."
+          },
+          "group": {
+            "type": "ref",
+            "ref": "#group",
+            "description": "The group invite this user joined through, while it's open. Removed once everyone in it is listed or skipped, or it expires."
           }
         }
       }
@@ -107,6 +112,29 @@
           "type": "string",
           "format": "datetime",
           "description": "When this user added them."
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["members", "expiresAt"],
+      "properties": {
+        "members": {
+          "type": "array",
+          "maxLength": 50,
+          "items": { "type": "string", "format": "did" },
+          "description": "The other people the group invite named, as they were when this user joined. Not the person who made it, who is already listed."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "datetime",
+          "description": "After this, members who join aren't added any more."
+        },
+        "skipped": {
+          "type": "array",
+          "maxLength": 50,
+          "items": { "type": "string", "format": "did" },
+          "description": "Members this user doesn't want to collaborate with: unticked when joining, or removed while the group was open. They're never added from the group."
         }
       }
     },

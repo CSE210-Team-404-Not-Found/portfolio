@@ -1,5 +1,6 @@
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { useAuth } from '../../auth/auth-context.ts'
+import { isGroupOpen, readGroupInvite } from '../../collaboration/group-invite.ts'
 import { useProjectCopy } from '../../collaboration/useCollaborators.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
@@ -12,9 +13,12 @@ import { AcceptInvite } from './AcceptInvite.tsx'
 // /invite/:did/:rkey
 // someone added as a collaborator opens this link to get their own copy of the project
 // :did and :rkey point at the inviter's copy
+// a group invite also names its members, who all get connected as they join
 export function InvitePage() {
   useDocumentTitle('Invitation')
   const { did: inviterDid, rkey } = useParams({ from: '/invite/$did/$rkey' })
+  const search = useSearch({ from: '/invite/$did/$rkey' })
+  const groupInvite = search.group === undefined ? undefined : readGroupInvite(search.group, search.expires)
   const auth = useAuth()
   const inviter = useProfile(inviterDid)
   const project = useProject(inviterDid, rkey)
@@ -39,6 +43,12 @@ export function InvitePage() {
     if (project.data === null) return <PageMessage title="Invite not found">This project doesn't exist anymore.</PageMessage>
     if (project.isError) return <PageMessage title="Couldn't load this invite">Check your connection and try again.</PageMessage>
     if (!project.data) return <LoadingStatus>Loading invite…</LoadingStatus>
+    if (groupInvite === null) {
+      return <PageMessage title="Invite not found">This link isn't complete. Ask {inviterName} to send it again.</PageMessage>
+    }
+    if (groupInvite && !isGroupOpen(groupInvite, new Date())) {
+      return <PageMessage title="This invite has expired">Ask {inviterName} for a new link.</PageMessage>
+    }
 
     // the inviter has to list you, so a forwarded link doesn't work for anyone else
     const invited = project.data.collaborators.some((collaborator) => collaborator.did === auth.session.did)
@@ -77,6 +87,7 @@ export function InvitePage() {
           project={project.data}
           myDid={auth.session.did}
           myHandle={auth.session.handle}
+          groupInvite={groupInvite}
         />
       </>
     )

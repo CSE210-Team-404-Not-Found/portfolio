@@ -59,10 +59,15 @@ const reviewRoute = createRoute({
 })
 
 // $did and $rkey point at the inviter's copy of the project
+// a group invite adds ?group=<did>,<did>&expires=<datetime>
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/invite/$did/$rkey',
   params: { parse: ({ did, ...rest }) => (isDidString(did) ? { ...rest, did } : false) },
+  validateSearch: (search): { group?: string; expires?: string } => ({
+    group: typeof search.group === 'string' ? search.group : undefined,
+    expires: typeof search.expires === 'string' ? search.expires : undefined,
+  }),
   component: InvitePage,
 })
 

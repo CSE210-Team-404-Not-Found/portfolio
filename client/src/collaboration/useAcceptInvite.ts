@@ -1,7 +1,7 @@
 import type { DidString } from '@atproto/lex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { Collaborator } from '../lexicons/com/at-folio/project.ts'
+import type { Collaborator, Group } from '../lexicons/com/at-folio/project.ts'
 import { queryKeys } from '../query/keys.ts'
 import { copyProject, type CopyProgress } from './copy-project.ts'
 
@@ -13,8 +13,9 @@ export function useAcceptInvite(inviterDid: DidString, rkey: string, myDid: DidS
   const queryClient = useQueryClient()
   const [progress, setProgress] = useState<CopyProgress>()
   const accept = useMutation({
-    mutationFn: (collaborators: Collaborator[]) =>
-      copyProject({ fromDid: inviterDid, fromRkey: rkey, myDid, collaborators, onProgress: setProgress }),
+    // group is set when accepting a group invite
+    mutationFn: ({ collaborators, group }: { collaborators: Collaborator[]; group?: Group }) =>
+      copyProject({ fromDid: inviterDid, fromRkey: rkey, myDid, collaborators, group, onProgress: setProgress }),
     // the new copy shows up on your profile, and the invite now counts as joined
     onSuccess: () =>
       Promise.all([
