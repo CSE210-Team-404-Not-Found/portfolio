@@ -385,6 +385,113 @@ describe('Collaborators', () => {
   })
 })
 
+describe('Group invites', () => {
+  // alice joined bob's group invite, which also named carol and dave
+  function joinedGroup(collaborators: { did: string; invitedAt: string }[], members: string[]) {
+    return {
+      ...savedProject,
+      value: { ...savedProject.value, collaborators, group: { members, expiresAt: '2026-12-20T00:00:00.000Z' } },
+    }
+  }
+  const listsBob = [{ did: BOB, invitedAt: '2026-12-01T00:00:00.000Z' }]
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T00:00:00.000Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('adds members who joined after you, and drops the group once everyone has', async () => {
+    // carol joined after alice, so carol lists alice but alice doesn't list carol yet
+    mockServers(200, joinedGroup(listsBob, [CAROL]))
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    const saved = sentTo('putRecord').record
+    expect(saved.collaborators).toEqual([...listsBob, { did: CAROL, invitedAt: '2026-12-10T00:00:00.000Z' }])
+    expect(saved.group).toBeUndefined()
+  })
+
+  it("adds someone who joined at the same time, before they list you", async () => {
+    // carol didn't see alice had joined, so she doesn't list her, but her group names alice
+    const carolJoinedToo = {
+      ...carolsCopy,
+      value: {
+        ...carolsCopy.value,
+        collaborators: listsBob,
+        group: { members: [DID], expiresAt: '2026-12-20T00:00:00.000Z' },
+      },
+    }
+    mockServers(200, joinedGroup(listsBob, [CAROL]), carolJoinedToo)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record.collaborators).toEqual([
+      ...listsBob,
+      { did: CAROL, invitedAt: '2026-12-10T00:00:00.000Z' },
+    ])
+  })
+
+  it("keeps the group while someone in it hasn't joined", async () => {
+    mockServers(200, joinedGroup(listsBob, [CAROL, DAVE]))
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    const saved = sentTo('putRecord').record
+    expect(saved.collaborators).toEqual([...listsBob, { did: CAROL, invitedAt: '2026-12-10T00:00:00.000Z' }])
+    expect(saved.group).toEqual({ members: [CAROL, DAVE], expiresAt: '2026-12-20T00:00:00.000Z' })
+  })
+
+  it("drops an expired group without adding anyone", async () => {
+    vi.setSystemTime(new Date('2026-12-21T00:00:00.000Z'))
+    mockServers(200, joinedGroup(listsBob, [CAROL]))
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record.collaborators).toEqual(listsBob)
+    expect(sentTo('putRecord').record.group).toBeUndefined()
+  })
+
+  it("skips someone you remove, so the group doesn't add them back", async () => {
+    // dave hasn't joined, so nothing is saved until alice removes carol
+    const listsCarol = [...listsBob, { did: CAROL, invitedAt: '2026-12-02T00:00:00.000Z' }]
+    mockServers(200, joinedGroup(listsCarol, [CAROL, DAVE]))
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove @carol.test' }))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record).toMatchObject({
+      collaborators: listsBob,
+      group: { members: [CAROL, DAVE], skipped: [CAROL] },
+    })
+  })
+
+  it('adds the people you pick and gives you one link for all of them', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    mockServers(200, savedProject)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite a group' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Invite a group' }))
+    fireEvent.change(dialog.getByLabelText('Add someone'), { target: { value: 'da' } })
+    fireEvent.click(await dialog.findByRole('button', { name: /@dave\.test/ }))
+    expect(await dialog.findByText('@dave.test')).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Create invite link' }))
+
+    fireEvent.click(await dialog.findByRole('button', { name: 'Copy link' }))
+    expect(sentTo('putRecord').record.collaborators).toEqual([{ did: DAVE, invitedAt: '2026-12-10T00:00:00.000Z' }])
+    const link = new URL(writeText.mock.calls[0][0])
+    expect(link.pathname).toBe(`/invite/${encodeURIComponent(DID)}/${RKEY}`)
+    expect(link.searchParams.get('group')).toBe(DAVE)
+    expect(link.searchParams.get('expires')).toBe('2027-01-09T00:00:00.000Z')
+  })
+})
+
 describe('NewProjectPage', () => {
   it('creates a project and opens it', async () => {
     mockServers(200, savedProject)

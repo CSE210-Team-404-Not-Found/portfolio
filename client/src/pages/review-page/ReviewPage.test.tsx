@@ -167,6 +167,17 @@ describe('ReviewPage', () => {
     expect(uploadedTypes).toEqual(['application/json', 'text/html'])
   })
 
+  it("doesn't copy the group invite they joined through", async () => {
+    const group = { members: [ALICE], expiresAt: '2030-01-01T00:00:00.000Z' }
+    mockServers({ ...carolBehind, value: { ...carolBehind.value, group } })
+    renderAt(REVIEW_PATH, signedInAsAlice)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Take their changes' }))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record.group).toBeUndefined()
+  })
+
   it('lets you keep yours when you both made changes', async () => {
     mockServers(carolDiverged)
     renderAt(REVIEW_PATH, signedInAsAlice)

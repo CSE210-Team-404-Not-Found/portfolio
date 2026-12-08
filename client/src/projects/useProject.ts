@@ -2,7 +2,7 @@ import { Client, getBlobCidString, isTidString, type DidString } from '@atproto/
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { JSONContent } from '@tiptap/core'
 import { getRecordIfExists, rkeyOf, updateRecord } from '../atproto/records.ts'
-import projectLexicon, { type Collaborator, type EditCount, type Main as ProjectRecord } from '../lexicons/com/at-folio/project.ts'
+import projectLexicon, { type Collaborator, type EditCount, type Group, type Main as ProjectRecord } from '../lexicons/com/at-folio/project.ts'
 import { getBlobUrl } from '../atproto/blob-url.ts'
 import { isNotAllowed, signedInClient } from '../atproto/pds-client.ts'
 import { getPdsUrl } from '../atproto/resolve-pds.ts'
@@ -31,6 +31,8 @@ export type ProjectContent = {
   collaborators: Collaborator[]
   // how many edits from each person this copy includes, to compare with collaborators' copies
   edits: EditCount[]
+  // the group invite this copy joined through, while it's open
+  group?: Group
 }
 
 /** What the editor hands back to save. */
@@ -70,6 +72,7 @@ async function loadProject(did: DidString, rkey: string): Promise<ProjectContent
     projectId: record.projectId,
     collaborators: record.collaborators ?? [],
     edits: record.edits ?? [],
+    group: record.group,
   }
 }
 

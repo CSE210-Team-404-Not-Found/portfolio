@@ -247,6 +247,58 @@ describe('InvitePage', () => {
     expect(sentTo('createRecord').record.collaborators).toEqual([{ did: ALICE, invitedAt: expect.any(String) }])
   })
 
+  describe('a group invite', () => {
+    // alice's group invite names everyone, but eve isn't on alice's list
+    function groupInvitePath(expires = '2030-01-01T00:00:00.000Z') {
+      const group = encodeURIComponent([BOB, CAROL, DAVE, EVE].join(','))
+      return `${INVITE_PATH}?group=${group}&expires=${encodeURIComponent(expires)}`
+    }
+
+    it('offers every member the inviter lists, with who has joined so far', async () => {
+      mockServers()
+      renderAt(groupInvitePath(), signedInAs(BOB))
+
+      expect(await screen.findByRole('checkbox', { name: /@carol\.test\s*joined/ })).toBeChecked()
+      // dave hasn't joined, but will be added once he does
+      expect(screen.getByRole('checkbox', { name: /@dave\.test\s*hasn't joined yet/ })).toBeChecked()
+      // nobody can join through alice's link unless she lists them
+      expect(screen.queryByRole('checkbox', { name: /@eve\.test/ })).toBeNull()
+    })
+
+    it('saves the group with your copy, skipping anyone you untick', async () => {
+      mockServers()
+      renderAt(groupInvitePath(), signedInAs(BOB))
+
+      fireEvent.click(await screen.findByRole('checkbox', { name: /@dave\.test\s*hasn't joined yet/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
+
+      await waitFor(() => expect(sentTo('createRecord')).toBeDefined())
+      expect(sentTo('createRecord').record).toMatchObject({
+        // only the people who have joined are listed now, the rest once they join
+        collaborators: [
+          { did: ALICE, invitedAt: expect.any(String) },
+          { did: CAROL, invitedAt: expect.any(String) },
+        ],
+        group: { members: [CAROL, DAVE], expiresAt: expect.any(String), skipped: [DAVE] },
+      })
+    })
+
+    it('says when it has expired', async () => {
+      mockServers()
+      renderAt(groupInvitePath('2020-01-01T00:00:00.000Z'), signedInAs(BOB))
+
+      expect(await screen.findByRole('heading', { name: 'This invite has expired' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
+    })
+
+    it("isn't found when the link has been cut short", async () => {
+      mockServers()
+      renderAt(`${INVITE_PATH}?group=${encodeURIComponent(BOB)}`, signedInAs(BOB))
+
+      expect(await screen.findByRole('heading', { name: 'Invite not found' })).toBeInTheDocument()
+    })
+  })
+
   it('writes nothing when you decline', async () => {
     mockServers()
     renderAt(INVITE_PATH, signedInAs(BOB))

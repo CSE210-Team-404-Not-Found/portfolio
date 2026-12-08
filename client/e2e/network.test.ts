@@ -22,3 +22,15 @@ test('the AppView serves a seeded profile', async ({ request }) => {
   const { handle } = (await res.json()) as { handle: string }
   expect(handle).toBe('alice.test')
 })
+
+// the collaboration tests add people through this search, Dan and Eve included
+test('the AppView finds all five test accounts by name', async ({ request }) => {
+  for (const handle of ['alice.test', 'bob.test', 'carla.test', 'dan.test', 'eve.test']) {
+    const res = await request.get(`${APP_VIEW}/xrpc/app.bsky.actor.searchActorsTypeahead`, {
+      params: { q: handle.split('.')[0] },
+    })
+    expect(res.ok()).toBe(true)
+    const { actors } = (await res.json()) as { actors: { handle: string }[] }
+    expect(actors.map((actor) => actor.handle)).toContain(handle)
+  }
+})

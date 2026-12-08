@@ -34,7 +34,7 @@ are shown, replace that file and `pages/review-page/VersionDiffView.tsx`.
 | Route | Page | What's shown |
 |---|---|---|
 | `/profile/$handle/project/$rkey` | `ProjectPage` | Everyone: the project with its credit line. The owner, while not editing: also the Collaborators section and the updates popup |
-| `/invite/$did/$rkey` | `InvitePage` | The invited person: preview and accept. `$did/$rkey` is the inviter's copy |
+| `/invite/$did/$rkey` | `InvitePage` | The invited person: preview and accept. `$did/$rkey` is the inviter's copy. A group invite adds `?group=…&expires=…` |
 | `/profile/$handle/project/$rkey/review/$did` | `ReviewPage` | The owner of `$rkey`: the diff against `$did`'s copy, plus Take/Keep |
 
 All three are registered in `client/src/router.ts`.
@@ -120,7 +120,7 @@ If a page doesn't update after an action, check this list first.
 | Action | Hook | Invalidates |
 |---|---|---|
 | Save project content | `useSaveProject` | `['projects', did]`, `['project', did]` |
-| Save collaborator list | `useSaveCollaborators` | `['project', did, rkey]` |
+| Save collaborator list (also adding group members who joined) | `useSaveCollaborators` | `['project', did, rkey]` |
 | Accept an invite | `useAcceptInvite` | `['projects', myDid]`, `['projectCopy', myDid]` |
 | Take changes / Keep mine | `useTakeChanges`, `useKeepMine` | `['project', myDid, myRkey]`, `['projects', myDid]` |
 
@@ -143,7 +143,10 @@ All optional on `com.at-folio.project`, so older records stay valid.
   collaborator limit because removed people's counts stay. Lexicon has no map type,
   so it's a list.
 
-Lowering either limit later makes existing records invalid.
+- **`group`:** `{ members, expiresAt, skipped? }`, only on a copy that joined through
+  a group invite, and only while it's open. See "Group invites" below.
+
+Lowering any limit later makes existing records invalid.
 
 ## Edit counts: the rules
 
@@ -202,7 +205,9 @@ Used by accepting an invite (creates a new record) and by taking changes
 - **The record starts from theirs** (`...original`), so their unknown fields come
   along too. Then:
   - `collaborators` is always overridden: yours on sync, the confirmed list on invite;
-  - `edits` is overridden when given, for conflicts.
+  - `edits` is overridden when given, for conflicts;
+  - `group` is never theirs: a new copy gets the group being joined, and a replaced
+    one keeps its own.
 - **Taking changes replaces your whole content.** It doesn't merge field by field.
   The diff on the review page is only for display.
 
@@ -277,6 +282,33 @@ the Collaborators section. Tests that look up a collaborator by name use
 - **A deleted account** makes that collaborator's check fail ("Couldn't check if
   they've joined"). The other collaborators keep working.
 
+## Group invites
+
+Decided in [ADR-0009](decisions/0009-group-invites.md). Everyone who joins through
+one link is connected with everyone else who does.
+
+- **The members are in the link:** `/invite/<did>/<rkey>?group=<did>,<did>&expires=<datetime>`,
+  made in the "Invite a group" dialog (`InviteGroup.tsx`), which also adds them to
+  the creator's list. The creator stores nothing else. `collaboration/group-invite.ts`
+  builds and reads the params.
+- **Members the creator doesn't list are dropped** from the page and from what's
+  saved, so an edited link shows no one who couldn't join.
+- **Accepting saves `group` on the new copy:** the other members, the expiry (at
+  most 30 days away) and `skipped`, the ones unticked. Only joined members go on the
+  list straight away.
+- **Later joiners are picked up by `usePickUpGroupMembers`,** run by the
+  Collaborators section. While your project is open it reads the copies of members
+  you haven't listed or skipped, and adds those that are connecting with you
+  (`isConnectingWithMe`): they list you, or their open `group` names you and didn't
+  skip you. Someone who joins later lists everyone joined before them, unless they
+  unticked them. Two people who join at the same time list neither, so their `group`
+  is what connects them. The save is an effect, because it writes to your PDS once
+  the reads are back.
+- **`group` is removed** in the same save once nobody is left to add, or when it has
+  expired. A member whose check failed keeps it open, to be checked next time.
+- **Removing someone while `group` is open** also adds them to `skipped`.
+- **Joining is getting your copy,** so a person joins at most one group per project.
+
 ## Tests
 
 - **Page tests:** each page test file has its own `mockServers` that fakes
@@ -287,9 +319,11 @@ the Collaborators section. Tests that look up a collaborator by name use
   (`vi.useFakeTimers({ toFake: ['Date'] })`), so requests still run.
 - **Invite links:** invite tests open the encoded form of the link, the way Copy invite
   link produces it.
-- **End-to-end coverage:** Playwright tests in `client/e2e/` cover the local AT Protocol
-  network and sign-in. The collaboration page tests above use mocked servers;
-  there is no complete live-network collaboration flow test yet.
+- **End-to-end coverage:** the `client/e2e/collaboration*.test.ts` files run these
+  flows on the local network, with a browser per person and up to five people:
+  inviting, declining, conflicts, copied files, removing someone, and a change
+  reaching a whole group, and a group link connecting everyone with everyone.
+  [e2e-tests.md](e2e-tests.md) lists what each covers.
 
 ## Not built yet
 

@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { test as base } from '@playwright/test'
+import { test as base, type BrowserContext } from '@playwright/test'
 
 export const RAW_DIR = fileURLToPath(new URL('../coverage-e2e/raw/', import.meta.url))
 
@@ -19,6 +19,32 @@ declare global {
   }
 }
 
+/** Saves the context's coverage before each navigation away. The browsers a test opens itself need it too. */
+export async function withCoverage(context: BrowserContext) {
+  mkdirSync(RAW_DIR, { recursive: true })
+  await context.exposeFunction('saveCoverage', (json: string) => {
+    writeFileSync(`${RAW_DIR}${randomUUID()}.json`, json)
+  })
+  await context.addInitScript(() => {
+    window.addEventListener('beforeunload', () => {
+      if (window.__coverage__) void window.saveCoverage(JSON.stringify(window.__coverage__))
+    })
+  })
+  return context
+}
+
+/** Saves what the context's open pages counted, before it closes. */
+export async function saveCoverage(context: BrowserContext) {
+  for (const page of context.pages()) {
+    await page
+      .evaluate(() =>
+        window.__coverage__ ? window.saveCoverage(JSON.stringify(window.__coverage__)) : undefined,
+      )
+      // A page that closed or sits on another origin has nothing to save.
+      .catch(() => undefined)
+  }
+}
+
 export const test = base.extend({
   // Where network.ts started the client.
   // eslint-disable-next-line no-empty-pattern
@@ -26,24 +52,8 @@ export const test = base.extend({
   // Named `provide`, not Playwright's usual `use`, which the React hooks lint
   // rule mistakes for React's `use`.
   context: async ({ context }, provide) => {
-    mkdirSync(RAW_DIR, { recursive: true })
-    await context.exposeFunction('saveCoverage', (json: string) => {
-      writeFileSync(`${RAW_DIR}${randomUUID()}.json`, json)
-    })
-    await context.addInitScript(() => {
-      window.addEventListener('beforeunload', () => {
-        if (window.__coverage__) void window.saveCoverage(JSON.stringify(window.__coverage__))
-      })
-    })
-    await provide(context)
-    for (const page of context.pages()) {
-      await page
-        .evaluate(() =>
-          window.__coverage__ ? window.saveCoverage(JSON.stringify(window.__coverage__)) : undefined,
-        )
-        // A page that closed or sits on another origin has nothing to save.
-        .catch(() => undefined)
-    }
+    await provide(await withCoverage(context))
+    await saveCoverage(context)
   },
 })
 

@@ -5,6 +5,7 @@ import { ErrorMessage } from '../../../components/ui/ErrorMessage.tsx'
 import { TextField } from '../../../components/ui/TextField.tsx'
 
 type AddCollaboratorProps = {
+  label: string
   // people who shouldn't show up in the results
   hiddenDids: DidString[]
   // turns off adding while the list is being saved
@@ -13,7 +14,7 @@ type AddCollaboratorProps = {
 }
 
 // a search box: type part of someone's name or handle, then pick them
-export function AddCollaborator({ hiddenDids, saving, onAdd }: AddCollaboratorProps) {
+export function AddCollaborator({ label, hiddenDids, saving, onAdd }: AddCollaboratorProps) {
   const [text, setText] = useState('')
   const search = useAccountSearch(text)
   const results = (search.data ?? []).filter((account) => !hiddenDids.includes(account.did))
@@ -21,7 +22,7 @@ export function AddCollaborator({ hiddenDids, saving, onAdd }: AddCollaboratorPr
   return (
     <div className="mt-6">
       <TextField
-        label="Add a collaborator"
+        label={label}
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}

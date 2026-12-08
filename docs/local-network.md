@@ -17,7 +17,8 @@ anything created during a session is gone.
 
 ## Accounts
 
-`@atproto/dev-env` creates these accounts on the local PDS at every start.
+`@atproto/dev-env` creates these accounts on the local PDS at every start,
+except Dan and Eve, which `docker/atproto/start.mjs` adds after it.
 Sign in with the handle and password on the PDS's sign-in page.
 
 | Handle | Password | What it is |
@@ -25,6 +26,8 @@ Sign in with the handle and password on the PDS's sign-in page.
 | `alice.test` | `hunter2` | Alice, "Test user 0" |
 | `bob.test` | `hunter2` | Bob, "Test user 1" |
 | `carla.test` | `hunter2` | Carla, "Test user 2" |
+| `dan.test` | `hunter2` | Dan, "Test user 3" |
+| `eve.test` | `hunter2` | Eve, "Test user 4" |
 | `labeler.test` | `hunter2` | A labeler service with a few labels |
 | `triage.test` | `triage-pass` | Ozone moderation role |
 | `mod.test` | `mod-pass` | Ozone moderation role |
@@ -32,8 +35,9 @@ Sign in with the handle and password on the PDS's sign-in page.
 
 Alice, Bob and Carla follow each other and have a few posts, some with
 images, and two custom feeds between them, so the AppView has something to
-show. Ozone is not exposed, so the client has no use for the moderation
-accounts.
+show. Dan and Eve have only a profile: they are there so the end-to-end
+tests can put five people on one project. Ozone is not exposed, so the
+client has no use for the moderation accounts.
 
 ## Services
 

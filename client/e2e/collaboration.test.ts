@@ -3,6 +3,7 @@
 // reviews the change and takes it. Two browsers, one per account.
 import { expect, test } from './coverage.ts'
 import { ALICE, CARLA, createProject, signIn, uniqueTitle } from './steps.ts'
+import { closeBrowser, openAs } from './collaboration-steps.ts'
 
 test('invites a collaborator, who joins and shares a change back', async ({ browser, context, page }) => {
   test.slow()
@@ -21,9 +22,7 @@ test('invites a collaborator, who joins and shares a change back', async ({ brow
   const inviteUrl = await page.evaluate(() => navigator.clipboard.readText())
 
   // Alice opens the link in her own browser and accepts, which opens her copy.
-  const alicesBrowser = await browser.newContext()
-  const alice = await alicesBrowser.newPage()
-  await signIn(alice, ALICE)
+  const alice = await openAs(browser, ALICE)
   await alice.goto(inviteUrl)
   await expect(alice.getByText(`@${CARLA} invited you to collaborate on this project.`)).toBeVisible()
   await alice.getByRole('button', { name: 'Accept' }).click()
@@ -41,7 +40,7 @@ test('invites a collaborator, who joins and shares a change back', async ({ brow
   await alice.getByLabel('Summary').fill('Second draft')
   await alice.getByRole('button', { name: 'Save changes' }).click()
   await expect(alice.getByText('Second draft')).toBeVisible()
-  await alicesBrowser.close()
+  await closeBrowser(alice)
 
   // Carla is told, sees the change as a diff, and takes it into her copy.
   await page.reload()

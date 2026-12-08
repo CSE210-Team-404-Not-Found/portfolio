@@ -25,4 +25,16 @@ console.log(`AppView http://localhost:${network.bsky.port}`)
 // e2e/network.ts waits for this line.
 console.time('✅ Dev environment is ready')
 await generateMockSetup(network)
+// Two more accounts beside the mock's alice, bob and carla, so the end-to-end
+// tests can make a five-person project. Made the way generateMockSetup makes its own.
+for (const [name, n] of [['dan', 3], ['eve', 4]]) {
+  const agent = network.pds.getAgent()
+  await agent.createAccount({ email: `${name}@test.com`, handle: `${name}.test`, password: 'hunter2' })
+  await agent.app.bsky.actor.profile.create(
+    { repo: agent.did },
+    { displayName: name[0].toUpperCase() + name.slice(1), description: `Test user ${n}` },
+  )
+}
+// so the AppView's account search finds them before anything is told the network is ready
+await network.processAll()
 console.timeEnd('✅ Dev environment is ready')

@@ -1,6 +1,6 @@
 import { Client, getBlobCidString, type BlobRef, type DidString } from '@atproto/lex'
 import { rkeyOf } from '../atproto/records.ts'
-import projectLexicon, { type Collaborator, type EditCount } from '../lexicons/com/at-folio/project.ts'
+import projectLexicon, { type Collaborator, type EditCount, type Group } from '../lexicons/com/at-folio/project.ts'
 import { hydrateDocument, uploadDocument } from '../projects/media.ts'
 import { signedInClient } from '../atproto/pds-client.ts'
 import { getPdsUrl } from '../atproto/resolve-pds.ts'
@@ -21,12 +21,15 @@ type CopyProjectOptions = {
   intoRkey?: string
   // the edit counts to save, if not the same as theirs
   edits?: EditCount[]
+  // the group invite joined through, when accepting one
+  group?: Group
 }
 
 /**
  * Copies someone's project into the signed in user's PDS, and gives back the copy's rkey.
  * Used to accept an invite (a new copy) and to take a collaborator's changes (replacing your copy).
  * The copy keeps their projectId, and their edit counts unless `edits` says otherwise.
+ * Their group invite is never copied: a new copy gets `group`, and a replaced one keeps its own.
  *
  * A record can only use files stored in its own PDS, so every file is downloaded from their PDS
  * and uploaded to yours. Files are named by their content, so they keep the same IDs, and
@@ -40,6 +43,7 @@ export async function copyProject({
   onProgress,
   intoRkey,
   edits,
+  group,
 }: CopyProjectOptions) {
   const from = new Client(await getPdsUrl(fromDid))
   const original = (await from.get(projectLexicon, { repo: fromDid, rkey: fromRkey })).value
@@ -88,12 +92,14 @@ export async function copyProject({
 
   const copy = {
     ...original,
+    group: group ?? mine?.group,
     ...(thumbnail && { thumbnail }),
     ...(media.length > 0 && { media }),
     ...description,
     ...(edits && { edits }),
     collaborators,
   }
+  if (!copy.group) delete copy.group
   if (intoRkey) {
     await me.put(projectLexicon, copy, { rkey: intoRkey })
     return intoRkey
