@@ -111,8 +111,12 @@ export function AcceptInvite({ inviterDid, rkey, project, myDid, myHandle, group
           <Button variant="primary" onClick={handleAccept} disabled={joined.isPending || accept.isPending}>
             {accept.isPending ? 'Accepting…' : 'Accept'}
           </Button>
-          {/* declining writes nothing, the inviter keeps seeing you as pending until they remove you */}
-          <Button variant="secondary" onClick={() => void navigate({ to: '/' })} disabled={accept.isPending}>
+          {/* declining writes nothing and takes you to your profile; the inviter keeps seeing you as pending until they remove you */}
+          <Button
+            variant="secondary"
+            onClick={() => void navigate({ to: '/profile/$handle', params: { handle: myHandle } })}
+            disabled={accept.isPending}
+          >
             Decline
           </Button>
         </div>

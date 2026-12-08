@@ -33,7 +33,7 @@ test('only the invited person can join, declining changes nothing, and the link 
   await expect(alice.getByText(`@${CARLA} invited you to collaborate on this project.`)).toBeVisible()
   await expect(alice.getByRole('heading', { level: 1, name: title })).toBeVisible()
   await alice.getByRole('button', { name: 'Decline' }).click()
-  // home, which sends signed-in people on to their profile
+  // declining takes her to her own profile
   await expect(alice).toHaveURL(new RegExp(`/profile/${ALICE}$`))
   // Nothing was written: no copy on her profile, and Carla still sees her as pending.
   await expect(alice.getByRole('heading', { name: 'Selected work' })).toBeVisible()
