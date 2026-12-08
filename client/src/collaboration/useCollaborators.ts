@@ -12,7 +12,7 @@ import { findProjectCopy } from './find-project-copy.ts'
  * The query for someone's copy of a project, or null if they don't have one.
  * Every hook below shares it, so each collaborator's copy is only downloaded once.
  */
-function projectCopyQuery(did: DidString | undefined, projectId: string | undefined) {
+export function projectCopyQuery(did: DidString | undefined, projectId: string | undefined) {
   return queryOptions({
     queryKey: queryKeys.projectCopy.one(did, projectId),
     // projects made before collaboration have no projectId until they're saved

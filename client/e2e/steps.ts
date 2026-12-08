@@ -7,6 +7,8 @@ import { expect } from './coverage.ts'
 export const ALICE = 'alice.test'
 export const BOB = 'bob.test'
 export const CARLA = 'carla.test'
+export const DAN = 'dan.test'
+export const EVE = 'eve.test'
 const PASSWORD = 'hunter2'
 
 /** Signs in through the app's form and the PDS's own sign-in and consent pages, ending on the profile. */

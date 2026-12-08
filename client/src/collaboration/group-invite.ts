@@ -1,5 +1,6 @@
 import { isDidString, type DidString } from '@atproto/lex'
-import type { Collaborator, Group } from '../lexicons/com/at-folio/project.ts'
+import type { Collaborator, Group, Main as ProjectRecord } from '../lexicons/com/at-folio/project.ts'
+import { getCollaborationStatus } from './collaboration-status.ts'
 
 /**
  * A group invite, as its link carries it: everyone who joins through it is connected
@@ -47,4 +48,16 @@ export function savedGroupExpiry(invite: GroupInvite, now: Date) {
 export function groupMembersToAdd(group: Group, collaborators: Collaborator[]) {
   const listed = collaborators.map((collaborator) => collaborator.did)
   return group.members.filter((did) => !listed.includes(did) && !group.skipped?.includes(did)) as DidString[]
+}
+
+/**
+ * Whether a member's copy shows they're connecting with you: they list you, or their open group
+ * names you and they didn't untick you. The second covers two people joining at about the same
+ * time, when neither saw the other had joined, so neither lists the other yet.
+ */
+export function isConnectingWithMe(theirCopy: ProjectRecord | null, myDid: DidString, now: Date) {
+  if (!theirCopy) return false
+  if (getCollaborationStatus(theirCopy, myDid) === 'joined') return true
+  const group = theirCopy.group
+  return !!group && isGroupOpen(group, now) && group.members.includes(myDid) && !group.skipped?.includes(myDid)
 }

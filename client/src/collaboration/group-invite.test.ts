@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   groupInviteSearch,
   groupMembersToAdd,
+  isConnectingWithMe,
   isGroupOpen,
   readGroupInvite,
   savedGroupExpiry,
@@ -54,5 +55,30 @@ describe('groupMembersToAdd', () => {
     const collaborators = [{ did: BOB, invitedAt: '2026-11-30T00:00:00.000Z' as const }]
 
     expect(groupMembersToAdd(group, collaborators)).toEqual([CAROL])
+  })
+})
+
+describe('isConnectingWithMe', () => {
+  const ME = BOB
+  const theirCopy = (fields: object) => ({ $type: 'com.at-folio.project' as const, title: 'Map', summary: 'Racks', ...fields })
+  const open = '2026-12-31T00:00:00.000Z' as const
+
+  it("is false when they haven't joined", () => {
+    expect(isConnectingWithMe(null, ME, NOW)).toBe(false)
+  })
+
+  it('is true when they list you', () => {
+    const copy = theirCopy({ collaborators: [{ did: ME, invitedAt: '2026-11-30T00:00:00.000Z' }] })
+    expect(isConnectingWithMe(copy, ME, NOW)).toBe(true)
+  })
+
+  it("is true when their open group names you, even though they don't list you yet", () => {
+    expect(isConnectingWithMe(theirCopy({ group: { members: [ME, DAVE], expiresAt: open } }), ME, NOW)).toBe(true)
+  })
+
+  it('is false when they unticked you, their group expired, or it doesn\'t name you', () => {
+    expect(isConnectingWithMe(theirCopy({ group: { members: [ME], expiresAt: open, skipped: [ME] } }), ME, NOW)).toBe(false)
+    expect(isConnectingWithMe(theirCopy({ group: { members: [ME], expiresAt: '2026-11-01T00:00:00.000Z' } }), ME, NOW)).toBe(false)
+    expect(isConnectingWithMe(theirCopy({ group: { members: [DAVE], expiresAt: open } }), ME, NOW)).toBe(false)
   })
 })

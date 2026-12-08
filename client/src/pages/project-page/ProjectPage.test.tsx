@@ -415,6 +415,26 @@ describe('Group invites', () => {
     expect(saved.group).toBeUndefined()
   })
 
+  it("adds someone who joined at the same time, before they list you", async () => {
+    // carol didn't see alice had joined, so she doesn't list her, but her group names alice
+    const carolJoinedToo = {
+      ...carolsCopy,
+      value: {
+        ...carolsCopy.value,
+        collaborators: listsBob,
+        group: { members: [DID], expiresAt: '2026-12-20T00:00:00.000Z' },
+      },
+    }
+    mockServers(200, joinedGroup(listsBob, [CAROL]), carolJoinedToo)
+    renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))
+
+    await waitFor(() => expect(sentTo('putRecord')).toBeDefined())
+    expect(sentTo('putRecord').record.collaborators).toEqual([
+      ...listsBob,
+      { did: CAROL, invitedAt: '2026-12-10T00:00:00.000Z' },
+    ])
+  })
+
   it("keeps the group while someone in it hasn't joined", async () => {
     mockServers(200, joinedGroup(listsBob, [CAROL, DAVE]))
     renderAt(`/profile/alice.test/project/${RKEY}`, signedInAs(DID))

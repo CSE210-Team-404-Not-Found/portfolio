@@ -211,21 +211,25 @@ While a project page is open for its owner, if their copy has a `group`
 that hasn't expired:
 
 1. for each member who isn't on your list and isn't in `skipped`: check
-   whether their copy of this `projectId` lists you;
+   whether their copy of this `projectId` lists you, or has an open `group`
+   that names you without you in its `skipped`;
 2. add the ones that do to your `collaborators` list;
 3. if every member is now on your list or in `skipped`, also remove `group`.
 
 All in one save. If the group has expired, the save just removes `group`.
 After that, opening the project does no extra reads for it.
 
-This works because someone who joins later lists everyone who had already
-joined, unless they unticked them. If they unticked you, they don't list
-you, so you never add them, and both sides stay consistent.
+Someone who joins later lists everyone who had already joined, unless they
+unticked them. Two people who join at about the same time don't list each
+other, since neither saw the other had joined, which is why their `group`
+counts too: each adds the other, then lists them. If someone unticked you,
+neither check passes, so you never add them, and both sides stay consistent.
 
-The decision is a pure function, so it can be unit tested on its own:
+The decisions are pure functions, so they can be unit tested on their own:
 
 ```
 groupMembersToAdd(group, collaborators) → did[]
+isConnectingWithMe(theirCopy, myDid, now) → boolean
 ```
 
 and a hook, `usePickUpGroupMembers`, that checks those members' copies and
@@ -254,12 +258,15 @@ they aren't picked up again.
   when expired or cut short; members the creator doesn't list left out;
   accepting with some members unticked; removal adding to `skipped`; taking
   someone's changes doesn't copy their `group`.
-* **End to end:** `collaboration-five.test.ts` changes to use a group invite
-  and then checks what it can't today: all five are joined with each
-  other, every page credits the other four, a change from anyone reaches
-  the others directly, not through one person, and once everyone has joined
-  nobody's copy has `group` any more. A second test: a member unticks
-  someone when joining, and is never connected to them.
+* **End to end:** `collaboration-group-link.test.ts`. Five people join
+  through one group link, and then all five are joined with each other,
+  every page credits the other four, and a change from Eve reaches the
+  others straight from her copy, not through one person. Also: a member
+  unticks someone when joining, and is never connected to them; two people
+  join at the same time and still connect; someone removed while the group
+  is open isn't added back; and the others keep syncing after the creator
+  deletes their copy.
+  `collaboration-five.test.ts` stays as it is, for one-to-one invites.
 
 ### Docs
 

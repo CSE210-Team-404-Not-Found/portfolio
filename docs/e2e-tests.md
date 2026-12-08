@@ -23,11 +23,19 @@ follows one whole flow the way a person would.
 | `projects.test.ts` | Make a project with a thumbnail and an image in the description, open it, find it on the profile; change it, reload, delete it; the not-found pages | Records and blobs written to a PDS and read back, including the media URLs that saving rewrites |
 | `profile.test.ts` | Edit the portfolio profile with a link and an email, then see it signed out | The profile record, and that visitors read it without a session |
 | `collaboration.test.ts` | Carla invites Alice; Alice accepts in a second browser, which copies the project to her PDS; both pages credit the other; Alice edits; Carla is told, reviews the diff and takes the change | Two accounts and two repositories: the invite link, copying, edit counts and review, the feature with the most moving parts |
+| `collaboration-invites.test.ts` | Bob opens an invite meant for Alice; Alice declines, then accepts, then opens the link again | Only the listed person can join (#5), declining writes nothing, and a second visit finds the existing copy |
+| `collaboration-conflicts.test.ts` | Carla and Alice both change the project before syncing; one test takes theirs, one keeps mine | The edit counts' "you both made changes", and that either way out reaches the other person as a normal update |
+| `collaboration-media.test.ts` | Carla's project has a thumbnail and a description image; Alice joins and later takes a text change | The files are re-uploaded to the joiner's repo. All accounts share one PDS, so it checks whose repo each image is read from |
+| `collaboration-group.test.ts` | Three or four people: who the invite offers and unticking them; two collaborators' changes at once; removing someone | What only appears past two people: the offered list, a conflict caused by taking one person's change, credit ending both ways |
+| `collaboration-five.test.ts` | Alice invites Bob, Carla, Dan and Eve, who join in turn; each of the five changes the summary, and it reaches the other four | A whole group on one project, with changes passing through the person everyone is joined with |
+| `collaboration-group-link.test.ts` | Alice makes a group link for Bob, Carla, Dan and Eve, who join in turn and open the project again; Eve's change reaches the others. Also: Carla unticks Bob when joining; two people accept at the same time; Bob removes Carla while the group is open; Alice deletes her copy after everyone joins | Earlier joiners adding later ones on their own, so everyone is joined with everyone; unticking and removing hold; nobody depends on whoever made the link |
 | `network.test.ts` | The PDS and the AppView answer directly | Tells a broken network apart from a broken client |
 
 ## Running them
 
 Needs Docker running and, once, `npx playwright install chromium` in `client/`.
+After changing `docker/atproto/` (the accounts, say), rebuild the network
+image with `docker compose build`: the tests use the image that's there.
 
 ```sh
 cd client
@@ -60,11 +68,16 @@ as a job artifact.
   `getByLabel`, as in the unit tests.
 - **Import `test` and `expect` from `./coverage.ts`**, not from
   `@playwright/test`. The fixture there saves the browser's line counts.
-- **Each file uses its own seeded account** (`e2e/steps.ts`): Alice for
-  projects, Bob for the profile, Carla inviting Alice for collaboration.
-  Playwright may run files at the same time against the one network, so a
-  test must not depend on what another file wrote. Titles get a timestamp
+- **Don't depend on what another test wrote.** Playwright runs files at the
+  same time against the one network. Alice makes projects and Bob edits the
+  profile record, so those two tests don't share what they change. The
+  collaboration tests use all five accounts (`e2e/steps.ts`), but each makes
+  its own project, and a project's collaborators and edit counts live in its
+  own records, so they don't see each other's work. Titles get a timestamp
   (`uniqueTitle`), because a network that is kept running keeps every project.
+- **Collaboration steps are in `e2e/collaboration-steps.ts`**: a browser per
+  person (`openAs`, which keeps coverage like the main page does), inviting,
+  accepting, editing and taking changes.
 - **Sign in through the real pages** with `signIn(page, handle)`. Sessions
   live in the browser's IndexedDB, so they can't be saved and reused between
   tests the way cookies can; each test signs in, which takes a few seconds.

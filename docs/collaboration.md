@@ -298,9 +298,12 @@ one link is connected with everyone else who does.
   list straight away.
 - **Later joiners are picked up by `usePickUpGroupMembers`,** run by the
   Collaborators section. While your project is open it reads the copies of members
-  you haven't listed or skipped, and adds those that list you. Someone who joins
-  later lists everyone joined before them, unless they unticked them, so both sides
-  agree. The save is an effect, because it writes to your PDS once the reads are back.
+  you haven't listed or skipped, and adds those that are connecting with you
+  (`isConnectingWithMe`): they list you, or their open `group` names you and didn't
+  skip you. Someone who joins later lists everyone joined before them, unless they
+  unticked them. Two people who join at the same time list neither, so their `group`
+  is what connects them. The save is an effect, because it writes to your PDS once
+  the reads are back.
 - **`group` is removed** in the same save once nobody is left to add, or when it has
   expired. A member whose check failed keeps it open, to be checked next time.
 - **Removing someone while `group` is open** also adds them to `skipped`.
@@ -316,9 +319,11 @@ one link is connected with everyone else who does.
   (`vi.useFakeTimers({ toFake: ['Date'] })`), so requests still run.
 - **Invite links:** invite tests open the encoded form of the link, the way Copy invite
   link produces it.
-- **End-to-end coverage:** Playwright tests in `client/e2e/` cover the local AT Protocol
-  network and sign-in. The collaboration page tests above use mocked servers;
-  there is no complete live-network collaboration flow test yet.
+- **End-to-end coverage:** the `client/e2e/collaboration*.test.ts` files run these
+  flows on the local network, with a browser per person and up to five people:
+  inviting, declining, conflicts, copied files, removing someone, and a change
+  reaching a whole group, and a group link connecting everyone with everyone.
+  [e2e-tests.md](e2e-tests.md) lists what each covers.
 
 ## Not built yet
 
