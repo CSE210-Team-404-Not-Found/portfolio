@@ -360,7 +360,8 @@ describe('ProjectEditor', () => {
       expect(container.querySelector('audio')?.getAttribute('src')).toContain('data:audio/webm;base64,'),
     )
     expect(stopTrack).toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled()
+    // saving opens up again once the recording is in, which can land a moment after the audio shows
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled())
   })
 
   it('adds a link from the dialog without submitting the project', () => {
