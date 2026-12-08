@@ -19,8 +19,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               : current,
           )
         })
-        const session = await oauth.initOAuth()
-        if (active) setState(session ? { status: 'signed-in', session } : { status: 'signed-out' })
+        const signedIn = await oauth.initOAuth()
+        if (active) {
+          setState(signedIn ? { status: 'signed-in', ...signedIn } : { status: 'signed-out' })
+        }
       })
       .catch((err: unknown) => {
         if (active) setState({ status: 'signed-out', error: toAuthError(err) })
