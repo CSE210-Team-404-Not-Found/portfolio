@@ -173,6 +173,17 @@ describe('ProfilePage', () => {
       'https://linkedin.com/in/alice',
     )
     expect(screen.getByText('Some stuff I made')).toBeInTheDocument()
+
+    // with an email, the closing button offers both email and bluesky
+    const closing = screen.getByRole('region', { name: 'Get in touch' })
+    expect(within(closing).getByRole('link', { name: 'Email ↗' })).toHaveAttribute(
+      'href',
+      'mailto:alice@example.com',
+    )
+    expect(within(closing).getByRole('link', { name: 'Say hi on Bluesky ↗' })).toHaveAttribute(
+      'href',
+      'https://bsky.app/profile/alice.test',
+    )
   })
 
   it('uses their bluesky bio when they have no portfolio profile', async () => {
@@ -185,6 +196,10 @@ describe('ProfilePage', () => {
     renderAt('/profile/alice.test')
 
     expect(await screen.findByText('bluesky bio')).toBeInTheDocument()
+    // no email, so the closing button only offers bluesky
+    const closing = screen.getByRole('region', { name: 'Get in touch' })
+    expect(within(closing).getAllByRole('link')).toHaveLength(1)
+    expect(within(closing).getByRole('link', { name: 'Say hi on Bluesky ↗' })).toBeInTheDocument()
   })
 
   it('has a top bar with their name and a footer', async () => {
