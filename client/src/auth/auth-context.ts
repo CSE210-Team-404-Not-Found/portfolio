@@ -29,7 +29,12 @@ export type AuthState =
   | { status: 'signed-out'; error?: AuthError }
   /** Leaving for the user's sign-in page. */
   | { status: 'redirecting' }
-  | { status: 'signed-in'; session: AuthSession }
+  | {
+      status: 'signed-in'
+      session: AuthSession
+      /** True when this page load finished a sign-in, rather than restoring a session. */
+      justSignedIn?: boolean
+    }
 
 export type Auth = AuthState & {
   /**

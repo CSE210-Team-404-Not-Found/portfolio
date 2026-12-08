@@ -156,8 +156,20 @@ describe('LoginPage', () => {
 })
 
 describe('HomePage', () => {
-  it('redirects signed-in visitors to their profile', async () => {
+  it('lets signed-in visitors see the landing page', async () => {
     const router = renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/')
+
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+  })
+})
+
+describe('SignInRedirect', () => {
+  it('opens your profile when a sign-in finishes', async () => {
+    const router = renderApp(
+      { initial: { status: 'signed-in', session: MAYA, justSignedIn: true } },
+      '/',
+    )
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/profile/maya.bsky.social'))
   })

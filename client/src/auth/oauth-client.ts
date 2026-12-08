@@ -68,7 +68,10 @@ type SessionDeletedListener = (did: string, error: AuthError | undefined) => voi
 const sessionDeletedListeners = new Set<SessionDeletedListener>()
 
 let client: BrowserOAuthClient | undefined
-let initialized: Promise<AuthSession | undefined> | undefined
+let initialized: Promise<SignedIn | undefined> | undefined
+
+/** The account, and whether this page load just finished signing it in. */
+export type SignedIn = { session: AuthSession; justSignedIn: boolean }
 
 function getClient(): BrowserOAuthClient {
   // The local network (`npm run dev:docker`) has its own PLC directory and
@@ -116,7 +119,7 @@ function clientMetadata() {
  * redirect's URL parameters. React's StrictMode runs effects twice, so every
  * caller shares the first call's promise.
  */
-export function initOAuth(): Promise<AuthSession | undefined> {
+export function initOAuth(): Promise<SignedIn | undefined> {
   initialized ??= init().catch((err: unknown) => {
     throw toAuthFailure(err)
   })
@@ -128,7 +131,7 @@ export function restoreOAuthSession(did: string): Promise<OAuthSession> {
   return getClient().restore(did)
 }
 
-async function init(): Promise<AuthSession | undefined> {
+async function init(): Promise<SignedIn | undefined> {
   if (!import.meta.env.VITE_APP_URL && window.location.hostname === 'localhost') {
     // The loopback client can't be built on localhost. Reload on 127.0.0.1,
     // the origin its sign-in redirect comes back to.
@@ -136,7 +139,9 @@ async function init(): Promise<AuthSession | undefined> {
     return new Promise<never>(() => {})
   }
   const result = await getClient().init()
-  return result && describeSession(result.session)
+  if (!result) return undefined
+  // Only a finished sign-in comes back with a `state`; a restored session has none.
+  return { session: await describeSession(result.session), justSignedIn: 'state' in result }
 }
 
 /**

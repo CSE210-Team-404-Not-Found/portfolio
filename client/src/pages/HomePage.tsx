@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { Link, Navigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import { handleOrDid } from '../auth/handle.ts'
 
@@ -40,13 +40,6 @@ const featureCards = [
 ]
 
 export function HomePage() {
-  const auth = useAuth()
-
-  if (auth.status === 'signed-in') {
-    const handle = handleOrDid(auth.session)
-    return <Navigate to="/profile/$handle" params={{ handle }} />
-  }
-
   return (
     <main className="flex-1 text-body text-ink">
       {/* every block below has the same gap under it, pb-[clamp(2rem,4vw,4rem)], and no space of its own above */}

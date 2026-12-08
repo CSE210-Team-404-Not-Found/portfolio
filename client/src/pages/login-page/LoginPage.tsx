@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from '@tanstack/react-router'
 import { useAuth } from '../../auth/auth-context.ts'
-import { INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../../auth/handle.ts'
+import { handleOrDid, INVALID_HANDLE_MESSAGE, isValidHandle, normalizeHandle } from '../../auth/handle.ts'
 import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
 import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
@@ -14,7 +14,7 @@ export function LoginPage() {
   const [formatError, setFormatError] = useState<string | null>(null)
 
   if (auth.status === 'signed-in') {
-    return <Navigate to="/" />
+    return <Navigate to="/profile/$handle" params={{ handle: handleOrDid(auth.session) }} replace />
   }
 
   const busy = auth.status === 'loading' || auth.status === 'redirecting'
