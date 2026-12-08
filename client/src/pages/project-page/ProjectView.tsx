@@ -31,7 +31,7 @@ export function ProjectView({
       }
       summary={project.summary && <p className={SUMMARY_CLASS}>{project.summary}</p>}
       action={
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
           <ShareButton title={project.title} />
           {onEdit && (
             <Button variant="secondary" onClick={onEdit}>

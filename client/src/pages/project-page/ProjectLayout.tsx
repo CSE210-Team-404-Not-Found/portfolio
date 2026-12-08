@@ -25,7 +25,7 @@ export function ProjectLayout({ cover, title, summary, action, toolbar, children
   return (
     <article className="mt-8 text-ink">
       {toolbar && <div className="border-t border-warm-gray py-4">{toolbar}</div>}
-      <header className={`grid items-center gap-10 border-t border-warm-gray py-10 md:py-16 ${cover ? 'lg:grid-cols-[0.9fr_1.1fr] lg:gap-16' : ''}`}>
+      <header className={`grid items-center gap-10 border-t border-warm-gray py-8 ${cover ? 'lg:grid-cols-[0.9fr_1.1fr] lg:gap-16' : ''}`}>
         <div className="min-w-0">
           <p className="mb-5 text-xs tracking-[0.18em] text-taupe uppercase">A project by its makers</p>
           <div className="break-words">{title}</div>
@@ -84,7 +84,7 @@ export function ProjectDescription({ content }: { content: JSONContent }) {
   ))
 
   return (
-    <div ref={container} className="border-t border-warm-gray pb-16">
+    <div ref={container} className="border-t border-warm-gray pb-12">
       <div className="flex items-baseline justify-between gap-4 py-9 md:py-12">
         <h2 className="text-3xl font-semibold tracking-[-0.04em] md:text-5xl">Design Notes</h2>
         {named.length > 1 && <span className="hidden text-xs text-taupe sm:block">The thinking behind the work</span>}
@@ -108,7 +108,7 @@ export function ProjectDescription({ content }: { content: JSONContent }) {
               key={`${section.id}-${index}`}
               id={anchors.find((item) => item.section === section)?.anchor}
               data-project-section=""
-              className="scroll-mt-8 border-b border-warm-gray pb-10 not-first:pt-10 last:border-b-0 md:pb-14 md:not-first:pt-14"
+              className="scroll-mt-8 border-b border-warm-gray pb-10 not-first:pt-10 last:border-b-0 last:pb-0 md:pb-14 md:not-first:pt-14 md:last:pb-0"
             >
               {section.title.trim() && <h3 className="mb-6 break-words text-2xl leading-tight font-semibold tracking-[-0.035em] md:text-3xl">{section.title}</h3>}
               <SectionContent section={section} />
