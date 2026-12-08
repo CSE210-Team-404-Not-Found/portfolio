@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.7.0...client-v0.8.0) (2026-12-08)
+
+
+### Features
+
+* **client:** add ATFolio logo and favicon ([#85](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/85)) ([38e31a2](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/38e31a25b4c4426b6a8ba3b2c0f623f8befe5dd3))
+* UI refinement ([#83](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/83)) ([8784993](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/878499306dc60bee4af406dd12268f9db6a9e8c3))
+
 ## [0.7.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.6.0...client-v0.7.0) (2026-12-07)
 
 
