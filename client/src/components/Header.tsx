@@ -21,13 +21,13 @@ export function Header() {
   const [returningFromSignIn] = useState(isReturningFromSignIn)
 
   return (
-    <header className="border-b border-ink/0">
+    <header className="border-b border-ink/0 pt-2">
       <div className="mx-auto flex h-12 w-full items-center justify-between px-6 md:px-8 lg:w-[80vw] lg:px-0">
         <Link to="/" className="shrink-0">
           <img src="/brand/atfolio-lockup.svg" alt="ATFolio" className="h-8 w-auto" />
         </Link>
         {auth.status === 'signed-out' && (
-          <div className="hidden items-center gap-7 text-label text-ink/70 md:flex">
+          <div className="mr-7 ml-auto hidden items-center gap-7 text-label text-ink/70 md:flex">
             <a href="/#possibilities">The possibilities</a>
             <a href="/#protocol">Why AT Protocol?</a>
             <a href="/#steps">How it works</a>
@@ -73,18 +73,18 @@ function SignedInUser({ did, handle }: { did: DidString; handle: string }) {
       <Link
         to="/profile/$handle"
         params={{ handle: handleOrDid({ did, handle }) }}
-        className="flex items-center gap-3 rounded-full py-1 pr-1 pl-3 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+        className="flex items-center gap-3 rounded-full py-1 pr-1 pl-3 text-ink transition-colors group-hover:bg-warm-gray/60 focus-visible:outline-2 focus-visible:outline-taupe"
       >
-        <span className="text-sm">{label}</span>
+        <span className="text-label font-medium">{label}</span>
         <Avatar src={profile?.avatar} label={label} />
       </Link>
       {/* pt-2 instead of a margin so the pointer can cross the gap without closing the menu. */}
       <div className="invisible absolute top-full right-0 z-20 pt-2 opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-        <div className="min-w-40 rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="rounded-xl border border-warm-gray bg-surface p-1">
           <button
             type="button"
             onClick={() => void signOut()}
-            className="block w-full px-4 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="block w-full rounded-lg px-3 py-2 text-right text-label text-taupe transition-colors hover:bg-warm-gray/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-taupe"
           >
             Sign out
           </button>
@@ -102,7 +102,7 @@ function Avatar({ src, label }: { src?: string; label: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-200 text-sm font-medium dark:bg-neutral-700"
+      className="flex h-8 w-8 items-center justify-center rounded-full bg-warm-gray text-sm font-medium text-taupe"
     >
       {label.replace(/^@/, '')[0].toUpperCase()}
     </span>

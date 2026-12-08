@@ -59,7 +59,7 @@ export function SectionEditor({
           <span className="mb-2 block text-xs text-taupe">Section title · optional</span>
           <input aria-label={`Section ${index + 1} title`} placeholder="Give this part a title…" value={section.title} disabled={saving}
             onChange={(event) => onChange({ ...section, title: event.target.value })}
-            className="w-full border-b border-warm-gray bg-transparent pb-2 text-2xl font-medium tracking-tight outline-none placeholder:text-taupe/50 focus:border-taupe" />
+            className="w-full border-b border-warm-gray bg-transparent pb-2 text-xl font-medium outline-none placeholder:text-taupe/50 focus:border-taupe" />
         </label>
         <label>
           <span className="mb-2 block text-xs text-taupe">Layout</span>

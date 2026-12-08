@@ -49,13 +49,14 @@ export function HomePage() {
 
   return (
     <main className="flex-1 text-body text-ink">
-      <section className="isolate mx-auto w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] pt-[clamp(1rem,3vw,2rem)] lg:w-[80vw] lg:px-0">
+      {/* every block below has the same gap under it, pb-[clamp(2rem,4vw,4rem)], and no space of its own above */}
+      <section className="isolate mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pt-[clamp(1rem,3vw,2rem)] pb-[clamp(2rem,4vw,4rem)]">
         <div className="relative grid items-start gap-[clamp(1.5rem,3vw,3rem)] pb-[clamp(1rem,3vw,2rem)] md:grid-cols-[3fr_2fr]">
           <img
             src="/landing_cloud.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute -top-2 left-[-4%] -z-10 w-[80%] max-w-[40%] select-none"
+            className="pointer-events-none absolute -top-2 left-[-4%] -z-10 w-[45%] select-none"
           />
           <div className="relative z-10 pt-[clamp(0.5rem,1.5vw,1.25rem)]">
             <p className="mb-[clamp(0.5rem,1.2vw,0.875rem)] text-label uppercase text-taupe">A space for everything you make</p>
@@ -150,7 +151,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="possibilities" className="mx-auto mt-[clamp(2rem,6vw,4.5rem)] w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] py-[clamp(2rem,4vw,4rem)] lg:w-[80vw] lg:px-0">
+      <section id="possibilities" className="mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pb-[clamp(2rem,4vw,4rem)]">
         <div className="grid items-end gap-[clamp(1rem,3vw,2.5rem)] md:grid-cols-2">
           <div>
             <p className="mb-[clamp(0.75rem,1.5vw,1.25rem)] text-label uppercase text-taupe">Not working in just one format? Good.</p>
@@ -182,7 +183,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="protocol" className="mx-auto w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] pb-[clamp(2rem,4vw,4rem)] lg:w-[80vw] lg:px-0">
+      <section id="protocol" className="mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pb-[clamp(2rem,4vw,4rem)]">
         <div className="grid items-center rounded-tl-[clamp(1rem,5vw,3.5rem)] rounded-br-[clamp(1rem,5vw,3.5rem)] rounded-tr-[0.3rem] rounded-bl-[0.3rem] border-2 border-ink bg-warm-gray md:grid-cols-[1.15fr_0.85fr]">
           <div className="p-[clamp(1.25rem,3.5vw,3rem)]">
             <p className="text-label uppercase tracking-[0.05em] text-taupe">Built on AT Protocol</p>
@@ -219,7 +220,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="steps" className="mx-auto w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] pb-[clamp(2rem,4vw,4rem)] lg:w-[80vw] lg:px-0">
+      <section id="steps" className="mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pb-[clamp(2rem,4vw,4rem)]">
         <p className="text-label uppercase tracking-[0.05em] text-taupe">From “I make things” to “here they are”</p>
         <h2 className="mt-[clamp(0.75rem,1.5vw,1.25rem)] text-heading tracking-[-0.03em]">A few easy steps to a space of your own.</h2>
         <div className="mt-[clamp(1.5rem,3vw,2.5rem)] grid gap-[clamp(1.5rem,4vw,3rem)] md:grid-cols-3">
@@ -239,7 +240,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto mt-[clamp(2rem,5vw,4rem)] w-full max-w-none px-[clamp(1rem,4.4vw,4rem)] pb-[clamp(2rem,4vw,4rem)] lg:w-[80vw] lg:px-0">
+      <section className="mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pb-[clamp(2rem,4vw,4rem)]">
         <div className="grid gap-[clamp(1.5rem,4vw,3rem)] rounded-[clamp(1rem,3vw,1.75rem)] border border-ink bg-warm-gray p-[clamp(1.25rem,4vw,3rem)] md:grid-cols-[0.75fr_1.25fr]">
           <div>
             <p className="text-label uppercase text-taupe">A little more context</p>
@@ -262,8 +263,8 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="mt-[clamp(1.5rem,4vw,3rem)] rounded-tl-[clamp(2rem,8vw,5rem)] border border-ink bg-warm-gray py-[clamp(1.25rem,2.25vw,2rem)]">
-        <div className="mx-auto mt-[clamp(0.5rem,1vw,1rem)] mb-[clamp(0.5rem,1vw,1rem)] flex w-full max-w-none flex-col items-start justify-between gap-[clamp(1rem,2.5vw,2rem)] px-[clamp(1rem,4.4vw,4rem)] md:flex-row md:items-end lg:w-[80vw] lg:px-0">
+      <section className="rounded-tl-[clamp(2rem,8vw,5rem)] border border-ink bg-warm-gray py-[clamp(1.25rem,2.25vw,2rem)]">
+        <div className="mx-auto mt-[clamp(0.5rem,1vw,1rem)] mb-[clamp(0.5rem,1vw,1rem)] flex w-full max-w-7xl flex-col items-start justify-between gap-[clamp(1rem,2.5vw,2rem)] px-4 md:px-10 lg:px-12 md:flex-row md:items-end">
           <div>
             <p className="text-label uppercase text-taupe">Made by you. Owned by you.</p>
             <h2 className="mt-[clamp(0.75rem,1.5vw,1.25rem)] text-[clamp(1.5rem,2.8vw,3.25rem)] font-bold tracking-[-0.04em]">Make a portfolio that's all yours.</h2>
@@ -280,7 +281,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <footer className="mx-auto flex w-full max-w-none items-center justify-between gap-4 px-[clamp(1rem,4.4vw,4rem)] py-[clamp(1.5rem,3vw,2.5rem)] lg:w-[80vw] lg:px-0">
+      <footer className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 md:px-10 lg:px-12 py-[clamp(2rem,4vw,4rem)]">
         <div>
           <p className="text-body font-bold">ATFolio</p>
           <p className="mt-[clamp(0.25rem,0.5vw,0.5rem)] text-label text-taupe">A portfolio maker built on AT Protocol.</p>

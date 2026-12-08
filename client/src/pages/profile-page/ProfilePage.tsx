@@ -2,8 +2,10 @@ import type { DidString } from '@atproto/lex'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { pdslsRecordUrl } from '../../atproto/pdsls.ts'
 import { ShareButton } from '../../components/ShareButton.tsx'
 import { Button } from '../../components/ui/Button.tsx'
+import { Dialog } from '../../components/ui/Dialog.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
@@ -16,14 +18,15 @@ import { ProfileNav } from './ProfileNav.tsx'
 import { SelectedWork } from './SelectedWork.tsx'
 import type { ProfileFields } from '../../profile/profile-fields.ts'
 import { usePortfolioProfile, type PortfolioProfile } from '../../profile/usePortfolioProfile.ts'
+import { $nsid as profileCollection } from '../../lexicons/com/at-folio/profile.ts'
 import { ProfileNotFoundError, useProfile, type Profile } from '../../profile/useProfile.ts'
 import { useProjects } from '../../projects/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
 import { useSaveProjectOrder } from '../../profile/useSaveProjectOrder.ts'
 import { orderProjects } from '../../profile/project-order.ts'
 
-// wider than the other pages, to fit the two-column hero and the project grid
-const SHELL_CLASS = 'max-w-5xl py-8 sm:px-6'
+// as wide as the project page, to fit the two-column hero and the project grid
+const SHELL_CLASS = 'max-w-7xl py-8 md:px-10 lg:px-12'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in
@@ -87,29 +90,24 @@ export function ProfilePage() {
 
   return (
     <PageShell className={SHELL_CLASS}>
-      <ProfileNav name={name} email={portfolio?.email} />
-      {editing ? (
-        <EditProfile
-          did={profile.did}
-          // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
-          initial={{
-            fullName: name,
-            jobTitle: portfolio?.jobTitle ?? '',
-            headline: portfolio?.headline ?? '',
-            tagline: portfolio?.tagline ?? '',
-            availability: portfolio?.availability ?? '',
-            description: intro ?? '',
-            location: portfolio?.location ?? '',
-            openTo: portfolio?.openTo ?? '',
-            email: portfolio?.email ?? '',
-            links: portfolio?.links ?? [],
-            workSubtitle: portfolio?.workSubtitle ?? '',
-          }}
-          onDone={() => setEditing(false)}
-        />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-6">
+      <ProfileNav
+        name={name}
+        // only once there's a saved record to look at
+        recordUrl={portfolio ? pdslsRecordUrl(profile.did, profileCollection, 'self') : undefined}
+      />
+      <ProfileHero
+        name={name}
+        jobTitle={portfolio?.jobTitle}
+        headline={portfolio?.headline}
+        tagline={portfolio?.tagline}
+        availability={portfolio?.availability}
+        intro={intro}
+        location={portfolio?.location}
+        openTo={portfolio?.openTo}
+        links={portfolio?.links}
+        email={portfolio?.email}
+        actions={
+          <>
             {/* a nudge until they've set up their portfolio profile */}
             {isOwner && portfolio === null && (
               <p className="text-sm text-neutral-600 dark:text-neutral-400">
@@ -124,25 +122,34 @@ export function ProfilePage() {
                 </Button>
               )}
             </div>
-          </div>
-          <ProfileHero
-            name={name}
-            jobTitle={portfolio?.jobTitle}
-            headline={portfolio?.headline}
-            tagline={portfolio?.tagline}
-            availability={portfolio?.availability}
-            intro={intro}
-            location={portfolio?.location}
-            openTo={portfolio?.openTo}
-            links={portfolio?.links}
-            email={portfolio?.email}
+          </>
+        }
+      />
+      {editing && (
+        <Dialog title="Edit profile" onClose={() => setEditing(false)}>
+          <EditProfile
+            did={profile.did}
+            // starts with what's showing now so the bluesky bio is there to edit if they have no intro yet
+            initial={{
+              fullName: name,
+              jobTitle: portfolio?.jobTitle ?? '',
+              headline: portfolio?.headline ?? '',
+              tagline: portfolio?.tagline ?? '',
+              availability: portfolio?.availability ?? '',
+              description: intro ?? '',
+              location: portfolio?.location ?? '',
+              openTo: portfolio?.openTo ?? '',
+              email: portfolio?.email ?? '',
+              links: portfolio?.links ?? [],
+              workSubtitle: portfolio?.workSubtitle ?? '',
+            }}
+            onDone={() => setEditing(false)}
           />
-        </>
+        </Dialog>
       )}
       <SelectedWork
         key={profile.did}
         handle={shownHandle}
-        name={name}
         subtitle={portfolio?.workSubtitle}
         projects={portfolioQuery.isPending ? undefined : projects.data && orderProjects(projects.data, portfolio?.projectOrder)}
         failed={projects.isError}
@@ -160,7 +167,7 @@ function nameOf(profile: Profile, portfolio: PortfolioProfile | null | undefined
   return portfolio?.fullName || profile.displayName || profile.handle
 }
 
-// the form in place of the hero, saving to the signed in user's PDS
+// the form in the edit profile popup, saving to the signed in user's PDS
 function EditProfile({ did, initial, onDone }: { did: DidString; initial: ProfileFields; onDone: () => void }) {
   const save = useSavePortfolioProfile(did)
 

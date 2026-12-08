@@ -16,7 +16,7 @@ type SaveBarProps = {
 /** Stays at the bottom of the screen while editing. The save button submits the form it sits in. */
 export function SaveBar({ existing, saving, busy, error, onCancel, onDelete }: SaveBarProps) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-10 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
+    <div className="sticky bottom-0 z-10 -mx-4 mt-10 border-t border-neutral-200 bg-canvas/95 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
       {error && <ErrorMessage className="mb-2">{error}</ErrorMessage>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" disabled={saving || busy}>

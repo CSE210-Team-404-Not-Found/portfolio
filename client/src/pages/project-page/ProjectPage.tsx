@@ -65,6 +65,7 @@ export function ProjectPage() {
       <>
         <ProjectView
           ownerDid={ownerDid}
+          rkey={rkey}
           project={project.data}
           onEdit={isOwner ? () => setEditing(true) : undefined}
         />

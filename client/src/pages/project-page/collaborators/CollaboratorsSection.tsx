@@ -38,7 +38,7 @@ export function CollaboratorsSection({ myDid, rkey, projectId, collaborators }: 
   return (
     <section
       aria-labelledby="collaborators-heading"
-      className="mt-12 border-t border-neutral-200 pt-8 dark:border-neutral-800"
+      className="border-t border-neutral-200 pt-8 dark:border-neutral-800"
     >
       <h2 id="collaborators-heading" className="text-xl font-semibold">
         Collaborators

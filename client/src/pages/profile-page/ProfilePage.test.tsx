@@ -161,9 +161,9 @@ describe('ProfilePage', () => {
     ).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Portfolio sections' })
     expect(within(nav).getByText('Alice Smith')).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: /Let's talk/ })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: /View on PDSls/ })).toHaveAttribute(
       'href',
-      'mailto:alice@example.com',
+      `https://pdsls.dev/at://${DID}/com.at-folio.profile/self`,
     )
     expect(screen.getByText('I like bikes')).toBeInTheDocument()
     expect(screen.getByText('Open for work')).toBeInTheDocument()
@@ -187,22 +187,20 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('bluesky bio')).toBeInTheDocument()
   })
 
-  it('has a top bar that jumps to the sections and a footer', async () => {
+  it('has a top bar with their name and a footer', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
     const nav = await screen.findByRole('navigation', { name: 'Portfolio sections' })
-    expect(within(nav).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '#work')
-    expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('href', '#about')
-    // the links only work if those ids are actually on the page
-    expect(document.getElementById('work')).not.toBeNull()
-    expect(document.getElementById('about')).not.toBeNull()
+    expect(within(nav).getByText('Alice')).toBeInTheDocument()
+    // no portfolio profile saved, so no record to link to
+    expect(within(nav).queryByRole('link')).not.toBeInTheDocument()
 
     expect(screen.getByText(`© ${new Date().getFullYear()} Alice`)).toBeInTheDocument()
     expect(screen.getByText('Made with ATFolio')).toBeInTheDocument()
   })
 
-  it('shows numbered project cards from their pds that link to each project', async () => {
+  it('shows project cards from their pds that link to each project', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
@@ -211,9 +209,6 @@ describe('ProfilePage', () => {
       'href',
       '/profile/alice.test/project/3lbreal01',
     )
-    // numbered like the figma
-    expect(screen.getByText('01')).toBeInTheDocument()
-    expect(screen.getByText('02')).toBeInTheDocument()
   })
 
   it('says no projects yet when they have none', async () => {
@@ -248,10 +243,11 @@ describe('ProfilePage', () => {
     renderAt('/profile/alice.test', signedInAs(DID))
 
     expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'New project' })).toHaveAttribute(
-      'href',
-      '/profile/alice.test/project/new',
-    )
+    // a ghost card after the projects starts a new one
+    const ghost = await screen.findByRole('link', { name: 'Add a project' })
+    expect(ghost).toHaveAttribute('href', '/profile/alice.test/project/new')
+    expect(ghost.closest('li')?.nextElementSibling).toBeNull()
+    expect(ghost.closest('li')?.previousElementSibling).toHaveTextContent('Study Bot')
   })
 
   it("doesn't show edit profile on someone else's page", async () => {
@@ -262,7 +258,7 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
     // but anyone can pass the page on
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New project' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add a project' })).not.toBeInTheDocument()
   })
 
   it('opens the edit form with what is showing and cancel closes it', async () => {
@@ -283,6 +279,20 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
   })
 
+  it('opens the edit form in a popup over the profile', async () => {
+    mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
+    renderAt('/profile/alice.test', signedInAs(DID))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    const popup = screen.getByRole('dialog', { name: 'Edit profile' })
+    expect(within(popup).getByRole('form', { name: 'Edit profile' })).toBeInTheDocument()
+    // the profile is still there behind it
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument()
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Close dialog' }))
+    expect(screen.queryByRole('dialog', { name: 'Edit profile' })).not.toBeInTheDocument()
+  })
+
   it('saves your edits to your pds and shows them', async () => {
     mockProfileResponse(200, {
       did: DID,
@@ -301,8 +311,8 @@ describe('ProfilePage', () => {
     fireEvent.change(screen.getByLabelText('Intro'), { target: { value: 'I draw things' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    // the form closes and the edit button comes back once it's saved
-    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    // the popup closes once it's saved
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument())
     expect(screen.getByText('I draw things')).toBeInTheDocument()
     expect(screen.getByText('Designer')).toBeInTheDocument()
     // went to putRecord as alice's profile record
@@ -414,7 +424,7 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(screen.getByLabelText('Full name')).toHaveValue('Alice'))
     fireEvent.change(screen.getByLabelText('Job title'), { target: { value: 'Designer' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit profile' })).not.toBeInTheDocument())
     const put = sessionFetch.mock.calls.find(([path]) => path === '/xrpc/com.atproto.repo.putRecord')!
     expect(JSON.parse(String(put[1].body)).record).toMatchObject({ jobTitle: 'Designer', projectOrder: ['3lbreal02', '3lbreal01'] })
   })

@@ -85,19 +85,16 @@ export function ProjectEditor({ initial, saving, error, onSave, onCancel, onDele
   )
   return (
     <form onSubmit={handleSubmit} aria-label="Edit project">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-warm-gray py-4">
-        <div><p className="font-mono text-xs uppercase tracking-widest text-taupe">Your project</p><p className="mt-1 text-sm text-taupe">A space for the story behind your work.</p></div>
-        <Button variant="secondary" onClick={() => setPreview(!preview)} disabled={saving || mediaBusy} className="inline-flex items-center gap-2">{preview ? <Pencil size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{preview ? 'Back to editing' : 'Preview'}</Button>
-      </div>
       <fieldset disabled={saving} className="min-w-0">
         <ProjectLayout
+          toolbar={<div className="flex flex-wrap items-center justify-between gap-4"><div><p className="font-mono text-xs uppercase tracking-widest text-taupe">Your project</p><p className="mt-1 text-sm text-taupe">A space for the story behind your work.</p></div><Button variant="secondary" onClick={() => setPreview(!preview)} disabled={saving || mediaBusy} className="inline-flex items-center gap-2">{preview ? <Pencil size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{preview ? 'Back to editing' : 'Preview'}</Button></div>}
           cover={preview ? cover ? <img src={cover} alt="Project thumbnail" className={COVER_CLASS} /> : presentation.hero && <ProjectModelVisual node={presentation.hero} /> : thumbnail}
           title={preview ? <h1 className={TITLE_CLASS}>{title || 'Untitled project'}</h1> : <textarea aria-label="Title" placeholder="Project title" required maxLength={100} rows={1} value={title} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => setTitle(event.target.value.replace(/\n/g, ' '))} className={`${TITLE_CLASS} ${EDITABLE_CLASS} field-sizing-content block w-full resize-none bg-transparent`} />}
           summary={preview ? summary && <p className={SUMMARY_CLASS}>{summary}</p> : <textarea aria-label="Summary" placeholder="A one or two line summary" required maxLength={200} rows={2} value={summary} onChange={(event) => setSummary(event.target.value)} className={`${SUMMARY_CLASS} ${EDITABLE_CLASS} mt-4 field-sizing-content block w-full resize-none bg-transparent`} />}
         >
           {preview ? <ProjectDescription content={presentation.document} /> : <div>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-t border-warm-gray pt-8">
-              <div><h2 className="text-3xl font-medium tracking-tight text-ink">Design notes</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-taupe">Tell your story in sections. Add only what you need; empty sections stay off your public page.</p></div>
+              <div><h2 className="text-2xl font-medium text-ink">Design notes</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-taupe">Tell your story in sections. Add only what you need; empty sections stay off your public page.</p></div>
               <span className="text-xs text-taupe">{sections.length} {sections.length === 1 ? 'section' : 'sections'}</span>
             </div>
             <div className="space-y-6">

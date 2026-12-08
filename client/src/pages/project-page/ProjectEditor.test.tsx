@@ -1,6 +1,21 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ProjectEditor } from './ProjectEditor.tsx'
+import { cropThumbnail } from './editor/thumbnail-crop.ts'
+
+// jsdom has no canvas, so cropping hands back a stand-in file
+vi.mock('./editor/thumbnail-crop.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./editor/thumbnail-crop.ts')>()),
+  cropThumbnail: vi.fn(),
+}))
+const cropped = new File(['cropped'], 'cropped.png', { type: 'image/png' })
+
+// picking a thumbnail opens the crop popup; this accepts the crop
+async function acceptCrop() {
+  const popup = screen.getByRole('dialog', { name: 'Crop thumbnail' })
+  fireEvent.click(within(popup).getByRole('button', { name: 'Use thumbnail' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Crop thumbnail' })).not.toBeInTheDocument())
+}
 
 function renderEditor(props: Partial<Parameters<typeof ProjectEditor>[0]> = {}) {
   const onSave = vi.fn()
@@ -34,27 +49,70 @@ function stubMicrophone(getUserMedia?: () => Promise<unknown>) {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  vi.mocked(cropThumbnail).mockReset()
   vi.useRealTimers()
   Reflect.deleteProperty(document, 'elementFromPoint')
 })
 
 describe('ProjectEditor', () => {
-  it('keeps a new thumbnail across preview and editing, and supplies its MIME type when the file picker omits it', () => {
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:new-thumbnail')
+  it('keeps a new thumbnail across preview and editing, and supplies its MIME type when the file picker omits it', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:crop-source').mockReturnValue('blob:new-thumbnail')
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.mocked(cropThumbnail).mockResolvedValue(cropped)
     const { onSave } = renderEditor()
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New project' } })
     fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'A project with a cover' } })
     fireEvent.change(screen.getByLabelText('Thumbnail'), {
       target: { files: [new File(['png'], 'download.PNG')] },
     })
+    await acceptCrop()
+    expect(vi.mocked(cropThumbnail).mock.calls[0][0]).toMatchObject({ name: 'download.PNG', type: 'image/png' })
+    // the popup's copy of the image is let go once it closes
+    expect(revoke).toHaveBeenCalledWith('blob:crop-source')
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:new-thumbnail')
-    expect(revoke).not.toHaveBeenCalled()
+    expect(revoke).not.toHaveBeenCalledWith('blob:new-thumbnail')
     fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
     expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:new-thumbnail')
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
-    expect(onSave.mock.calls[0][0].thumbnailFile).toMatchObject({ name: 'download.PNG', type: 'image/png' })
+    expect(onSave.mock.calls[0][0].thumbnailFile).toBe(cropped)
+  })
+
+  it('crops a new thumbnail in a popup, and cancelling keeps the old one', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:crop-source')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderEditor({
+      initial: { title: 'Bike Map', summary: 'Racks', thumbnailUrl: 'https://pds.example/thumb', collaborators: [], edits: [], document: { type: 'doc', content: [] } },
+    })
+    fireEvent.change(screen.getByLabelText('Thumbnail'), {
+      target: { files: [new File(['png'], 'new.png', { type: 'image/png' })] },
+    })
+    const popup = screen.getByRole('dialog', { name: 'Crop thumbnail' })
+    expect(within(popup).getByAltText('Thumbnail crop preview')).toHaveAttribute('src', 'blob:crop-source')
+    fireEvent.change(within(popup).getByLabelText('Zoom'), { target: { value: '2' } })
+    fireEvent.click(within(popup).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog', { name: 'Crop thumbnail' })).not.toBeInTheDocument()
+    expect(cropThumbnail).not.toHaveBeenCalled()
+    expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'https://pds.example/thumb')
+  })
+
+  it('crops with the chosen position and says why a crop failed', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:crop-source')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.mocked(cropThumbnail).mockRejectedValue(new Error('The cropped thumbnail is still over 1 MB. Try a smaller image.'))
+    renderEditor()
+    fireEvent.change(screen.getByLabelText('Thumbnail'), {
+      target: { files: [new File(['png'], 'new.png', { type: 'image/png' })] },
+    })
+    const popup = screen.getByRole('dialog', { name: 'Crop thumbnail' })
+    fireEvent.change(within(popup).getByLabelText('Vertical focus'), { target: { value: '20' } })
+    fireEvent.change(within(popup).getByLabelText('Zoom'), { target: { value: '1.5' } })
+    fireEvent.click(within(popup).getByRole('button', { name: 'Use thumbnail' }))
+    expect(await within(popup).findByRole('alert')).toHaveTextContent('still over 1 MB')
+    expect(vi.mocked(cropThumbnail).mock.calls[0][1]).toEqual({ x: 50, y: 20, zoom: 1.5 })
+    // the popup stays open to try again
+    expect(within(popup).getByRole('button', { name: 'Use thumbnail' })).toBeEnabled()
+    expect(screen.queryByAltText('Project thumbnail')).not.toBeInTheDocument()
   })
 
   it('keeps the title on one line', () => {
@@ -69,15 +127,17 @@ describe('ProjectEditor', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New project' } })
     fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'New summary' } })
     await typeDescription('<p>My <strong>new</strong> project</p>')
+    vi.mocked(cropThumbnail).mockResolvedValue(cropped)
     const thumbnail = new File(['image'], 'thumb.png', { type: 'image/png' })
     fireEvent.change(screen.getByLabelText(/Thumbnail/), { target: { files: [thumbnail] } })
+    await acceptCrop()
     expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:thumb')
 
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
 
     expect(onSave).toHaveBeenCalledOnce()
     const draft = onSave.mock.calls[0][0]
-    expect(draft).toMatchObject({ title: 'New project', summary: 'New summary', thumbnailFile: thumbnail })
+    expect(draft).toMatchObject({ title: 'New project', summary: 'New summary', thumbnailFile: cropped })
     expect(draft.document.content[0].content).toContainEqual({ type: 'text', marks: [{ type: 'bold' }], text: 'new' })
   })
 
@@ -300,7 +360,8 @@ describe('ProjectEditor', () => {
       expect(container.querySelector('audio')?.getAttribute('src')).toContain('data:audio/webm;base64,'),
     )
     expect(stopTrack).toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled()
+    // saving opens up again once the recording is in, which can land a moment after the audio shows
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled())
   })
 
   it('adds a link from the dialog without submitting the project', () => {
@@ -410,12 +471,15 @@ describe('ProjectEditor', () => {
     expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Add section' })).toBeEnabled()
   })
-  it('accepts a dropped thumbnail and retains the previous image after an invalid drop', () => {
+  it('accepts a dropped thumbnail and retains the previous image after an invalid drop', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:dropped-thumb')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.mocked(cropThumbnail).mockResolvedValue(cropped)
     renderEditor()
     const target = screen.getByLabelText('Thumbnail').closest('label')!
     const png = new File(['png'], 'download.PNG', { type: 'image/png' })
     expect(fireEvent.drop(target, { dataTransfer: { files: [png] } })).toBe(false)
+    await acceptCrop()
     expect(screen.getByAltText('Project thumbnail')).toHaveAttribute('src', 'blob:dropped-thumb')
     fireEvent.drop(target, { dataTransfer: { files: [new File(['x'], 'wrong.txt', { type: 'text/plain' })] } })
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a JPEG')

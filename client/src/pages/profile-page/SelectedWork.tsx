@@ -1,15 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { Project } from '../../projects/useProjects.ts'
 import { ProjectCard } from './ProjectCard.tsx'
 import { ProjectArrangement } from './ProjectArrangement.tsx'
 import { Button } from '../../components/ui/Button.tsx'
-import { buttonClass } from '../../components/ui/button-class.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 
 type SelectedWorkProps = {
   handle: string
-  name: string
   // optional line under the heading that they write themselves
   subtitle?: string
   // undefined while they're still loading
@@ -24,7 +23,6 @@ type SelectedWorkProps = {
 // grid of project cards, 2 columns on bigger screens and 1 on phones
 export function SelectedWork({
   handle,
-  name,
   subtitle,
   projects,
   failed,
@@ -48,15 +46,6 @@ export function SelectedWork({
             {!arranging && onSaveOrder && !failed && projects && projects.length > 1 && (
               <Button variant="secondary" onClick={() => { setSaved(false); setArranging(true) }}>Arrange projects</Button>
             )}
-            {!arranging && (
-              <Link
-                to="/profile/$handle/project/new"
-                params={{ handle }}
-                className={buttonClass('secondary')}
-              >
-                New project
-              </Link>
-            )}
           </div>
         )}
       </div>
@@ -72,13 +61,6 @@ export function SelectedWork({
         />
       ) : <ProjectList handle={handle} projects={projects} failed={failed} isOwner={isOwner} />}
       {isOwner && saved && <p role="status" className="mt-4 text-sm text-taupe">Project order saved.</p>}
-      {/* goes back up to the intro like the link under the grid in figma */}
-      <a
-        href="#about"
-        className="mt-8 inline-block text-sm text-neutral-600 underline-offset-4 hover:underline dark:text-neutral-400"
-      >
-        More about {name} ↗
-      </a>
     </section>
   )
 }
@@ -106,11 +88,24 @@ function ProjectList({
   }
   return (
     <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2">
-      {projects.map((project, i) => (
+      {projects.map((project) => (
         <li key={project.rkey}>
-          <ProjectCard handle={handle} project={project} index={i} />
+          <ProjectCard handle={handle} project={project} />
         </li>
       ))}
+      {isOwner && (
+        <li>
+          {/* a ghost card at the end of the grid that starts a new project */}
+          <Link
+            to="/profile/$handle/project/new"
+            params={{ handle }}
+            className="flex aspect-[2/1] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-beige text-sm font-medium text-taupe transition-colors hover:bg-warm-gray/40"
+          >
+            <Plus size={20} aria-hidden="true" />
+            Add a project
+          </Link>
+        </li>
+      )}
     </ul>
   )
 }
