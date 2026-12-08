@@ -144,7 +144,6 @@ export function ProfilePage() {
       <SelectedWork
         key={profile.did}
         handle={shownHandle}
-        name={name}
         subtitle={portfolio?.workSubtitle}
         projects={portfolioQuery.isPending ? undefined : projects.data && orderProjects(projects.data, portfolio?.projectOrder)}
         failed={projects.isError}
