@@ -2,6 +2,7 @@ import type { DidString } from '@atproto/lex'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '../../auth/auth-context.ts'
+import { pdslsRecordUrl } from '../../atproto/pdsls.ts'
 import { ShareButton } from '../../components/ShareButton.tsx'
 import { Button } from '../../components/ui/Button.tsx'
 import { Dialog } from '../../components/ui/Dialog.tsx'
@@ -17,6 +18,7 @@ import { ProfileNav } from './ProfileNav.tsx'
 import { SelectedWork } from './SelectedWork.tsx'
 import type { ProfileFields } from '../../profile/profile-fields.ts'
 import { usePortfolioProfile, type PortfolioProfile } from '../../profile/usePortfolioProfile.ts'
+import { $nsid as profileCollection } from '../../lexicons/com/at-folio/profile.ts'
 import { ProfileNotFoundError, useProfile, type Profile } from '../../profile/useProfile.ts'
 import { useProjects } from '../../projects/useProjects.ts'
 import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.ts'
@@ -88,7 +90,11 @@ export function ProfilePage() {
 
   return (
     <PageShell className={SHELL_CLASS}>
-      <ProfileNav name={name} />
+      <ProfileNav
+        name={name}
+        // only once there's a saved record to look at
+        recordUrl={portfolio ? pdslsRecordUrl(profile.did, profileCollection, 'self') : undefined}
+      />
       <ProfileHero
         name={name}
         jobTitle={portfolio?.jobTitle}

@@ -168,6 +168,11 @@ describe('ProjectPage', () => {
     expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Collaborators' })).toBeNull()
+    // anyone can look at the record itself
+    expect(screen.getByRole('link', { name: /View on PDSls/ })).toHaveAttribute(
+      'href',
+      `https://pdsls.dev/at://${DID}/com.at-folio.project/${RKEY}`,
+    )
   })
 
   it('says so when the project does not exist', async () => {

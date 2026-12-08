@@ -161,6 +161,10 @@ describe('ProfilePage', () => {
     ).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Portfolio sections' })
     expect(within(nav).getByText('Alice Smith')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /View on PDSls/ })).toHaveAttribute(
+      'href',
+      `https://pdsls.dev/at://${DID}/com.at-folio.profile/self`,
+    )
     expect(screen.getByText('I like bikes')).toBeInTheDocument()
     expect(screen.getByText('Open for work')).toBeInTheDocument()
     expect(screen.getByText('Based in San Diego. Open to internships.')).toBeInTheDocument()
@@ -189,6 +193,7 @@ describe('ProfilePage', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Portfolio sections' })
     expect(within(nav).getByText('Alice')).toBeInTheDocument()
+    // no portfolio profile saved, so no record to link to
     expect(within(nav).queryByRole('link')).not.toBeInTheDocument()
 
     expect(screen.getByText(`© ${new Date().getFullYear()} Alice`)).toBeInTheDocument()

@@ -1,6 +1,8 @@
 import type { DidString } from '@atproto/lex'
 import { ShareButton } from '../../components/ShareButton.tsx'
 import { Button } from '../../components/ui/Button.tsx'
+import { pdslsRecordUrl } from '../../atproto/pdsls.ts'
+import { $nsid as projectCollection } from '../../lexicons/com/at-folio/project.ts'
 import { ProjectCredit } from './ProjectCredit.tsx'
 import { COVER_CLASS, ProjectDescription, ProjectLayout, ProjectModelVisual, SUMMARY_CLASS, TITLE_CLASS } from './ProjectLayout.tsx'
 import { splitHeroModel } from '../../projects/sections.ts'
@@ -9,11 +11,13 @@ import type { ProjectContent } from '../../projects/useProject.ts'
 // a project as visitors see it: cover, title with credit, summary and description
 export function ProjectView({
   ownerDid,
+  rkey,
   project,
   onEdit,
 }: {
   // whose copy of the project this is
   ownerDid: DidString
+  rkey: string
   project: ProjectContent
   // only there on your own projects
   onEdit?: () => void
@@ -38,6 +42,7 @@ export function ProjectView({
               Edit project
             </Button>
           )}
+          <a href={pdslsRecordUrl(ownerDid, projectCollection, rkey)} target="_blank" rel="noreferrer" className="self-center text-sm text-taupe underline-offset-4 hover:underline">View on PDSls ↗</a>
         </div>
       }
     >
