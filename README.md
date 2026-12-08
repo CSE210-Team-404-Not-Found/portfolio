@@ -1,36 +1,66 @@
-# Placeholder Name
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="client/public/brand/atfolio-lockup-dark.svg">
+    <img src="client/public/brand/atfolio-lockup.svg" alt="ATFolio" width="320">
+  </picture>
+</p>
 
-A portfolio app built on the AT Protocol. Sign in with your existing atproto handle, publish projects to your own repo, and share your work across the network.
+<p align="center">
+  <a href="https://sonarcloud.io/summary/new_code?id=CSE210-Team-404-Not-Found_portfolio"><img src="https://img.shields.io/sonar/quality_gate/CSE210-Team-404-Not-Found_portfolio?server=https%3A%2F%2Fsonarcloud.io" alt="Quality gate"></a>
+  <a href="https://sonarcloud.io/component_measures?id=CSE210-Team-404-Not-Found_portfolio&metric=coverage"><img src="https://img.shields.io/sonar/coverage/CSE210-Team-404-Not-Found_portfolio?server=https%3A%2F%2Fsonarcloud.io" alt="Coverage"></a>
+  <a href="https://github.com/CSE210-Team-404-Not-Found/portfolio/releases"><img src="https://img.shields.io/github/package-json/v/CSE210-Team-404-Not-Found/portfolio?filename=client%2Fpackage.json&label=version" alt="Version"></a>
+  <a href="https://at-folio.com"><img src="https://img.shields.io/website?url=https%3A%2F%2Fat-folio.com&label=at-folio.com" alt="Website status"></a>
+</p>
 
-## Why ATFolio?
- 
-- **You own your portfolio.** Projects are stored as records in your own repo on your PDS, not in our database.
-- **Portable.** Migrate to a different PDS and your portfolio comes with you.
-- **Open.** Records use a public lexicon, so anyone can read them or build tools on top.
-- **Social by default.** Share projects to Bluesky, follow creators, and discover work through feeds.
-- **Verified identity.** Your domain handle (e.g. `alice.dev`) is your portfolio identity.
+A portfolio app built on the AT Protocol. Sign in with your Bluesky or other
+atproto handle, publish projects to your own repo, and share your work at
+https://at-folio.com.
 
-## Development
+- **You own your portfolio.** Projects are records in your own repo on your PDS, not in our database.
+- **Portable.** Move to another PDS and your portfolio comes with you.
+- **Open.** Records use a public lexicon, so anyone can read them or build on them.
 
-The client lives in `client/` and needs Node.js 24 or later, the version whose npm wrote the lockfile.
+## Folder structure
+
+```
+portfolio/
+├── client/                 the web app (React, TypeScript, Vite)
+│   ├── src/
+│   │   ├── pages/          one folder per route
+│   │   ├── components/     site-wide shared UI components
+│   │   ├── auth/           sign-in with atproto OAuth
+│   │   ├── atproto/        talking to a PDS and the AppView
+│   │   ├── profile/        profile data and hooks
+│   │   ├── projects/       project data and hooks
+│   │   ├── collaboration/  collaboration logic
+│   │   └── query/          TanStack Query setup
+│   ├── lexicons/           the app's record schemas
+│   ├── e2e/                end-to-end tests (Playwright)
+│   └── public/             static files and brand assets
+├── docker/atproto/         image for the local atproto network
+├── compose.yaml            starts the local network
+├── docs/                   guides and decisions (ADRs in docs/decisions/)
+└── .circleci/              CI and deploys
+```
+
+`client/README.md` describes each folder in `src/` in more detail.
+
+## Getting started: Local network with Docker
+
+To develop without a real Bluesky account, run a local AT Protocol network
+(PLC directory, PDS with test accounts, and AppView) in Docker.
+
+```sh
+docker compose up        # at the repository root; the first run builds the image
+```
+
+Then, in a second terminal:
 
 ```sh
 cd client
-npm ci
-npm run dev      # local server with hot reload
-npm run lint
-npm test
-npm run build
+npm run dev:docker       # http://127.0.0.1:5173, pointed at the local network
 ```
 
-`npm run dev` signs in against the real network. To develop against a local
-one instead, `docker compose up` starts it (PLC directory, PDS with test
-accounts, AppView) and `npm run dev:docker` points the client at it.
-`npm run test:e2e` runs the end-to-end tests against it. Details in
-[docs/local-network.md](docs/local-network.md) and [docs/e2e-tests.md](docs/e2e-tests.md).
-
-CircleCI runs the lint, tests and build on every push and pull request,
-analyzes `main` and pull requests with SonarQube Cloud, and deploys each
-release tag to Cloudflare Workers at https://at-folio.com
-(ADR-0002 to ADR-0005 in `docs/`). How a change becomes a release is in
-[docs/releases.md](docs/releases.md).
+Sign in as `alice.test`, `bob.test` or `carla.test` with password `hunter2`.
+Every start is a fresh network, so anything you create is gone after
+`docker compose down`. More in [docs/local-network.md](docs/local-network.md).
