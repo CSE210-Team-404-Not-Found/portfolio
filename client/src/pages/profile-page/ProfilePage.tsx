@@ -88,7 +88,7 @@ export function ProfilePage() {
 
   return (
     <PageShell className={SHELL_CLASS}>
-      <ProfileNav name={name} email={portfolio?.email} />
+      <ProfileNav name={name} />
       <ProfileHero
         name={name}
         jobTitle={portfolio?.jobTitle}

@@ -36,7 +36,7 @@ export function ProfileHero({
   const allLinks = email ? [...links, { label: 'Email', url: `mailto:${email}` }] : links
 
   return (
-    <section id="about" aria-label="About" className="grid gap-x-8 pt-8 pb-4 md:grid-cols-12 md:pt-10">
+    <section id="about" aria-label="About" className="grid gap-x-8 pt-8 pb-8 md:grid-cols-12 md:pt-10">
       <div className="md:col-span-7">
         {jobTitle && (
           <p className="text-xs font-medium tracking-wider text-neutral-500 uppercase dark:text-neutral-400">

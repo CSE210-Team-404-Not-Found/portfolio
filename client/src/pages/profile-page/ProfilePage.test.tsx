@@ -161,10 +161,6 @@ describe('ProfilePage', () => {
     ).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Portfolio sections' })
     expect(within(nav).getByText('Alice Smith')).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: /Let's talk/ })).toHaveAttribute(
-      'href',
-      'mailto:alice@example.com',
-    )
     expect(screen.getByText('I like bikes')).toBeInTheDocument()
     expect(screen.getByText('Open for work')).toBeInTheDocument()
     expect(screen.getByText('Based in San Diego. Open to internships.')).toBeInTheDocument()
@@ -187,16 +183,13 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('bluesky bio')).toBeInTheDocument()
   })
 
-  it('has a top bar that jumps to the sections and a footer', async () => {
+  it('has a top bar with their name and a footer', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
     const nav = await screen.findByRole('navigation', { name: 'Portfolio sections' })
-    expect(within(nav).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '#work')
-    expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('href', '#about')
-    // the links only work if those ids are actually on the page
-    expect(document.getElementById('work')).not.toBeNull()
-    expect(document.getElementById('about')).not.toBeNull()
+    expect(within(nav).getByText('Alice')).toBeInTheDocument()
+    expect(within(nav).queryByRole('link')).not.toBeInTheDocument()
 
     expect(screen.getByText(`© ${new Date().getFullYear()} Alice`)).toBeInTheDocument()
     expect(screen.getByText('Made with ATFolio')).toBeInTheDocument()
