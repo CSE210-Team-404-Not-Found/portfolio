@@ -20,6 +20,25 @@ https://at-folio.com.
 - **Portable.** Move to another PDS and your portfolio comes with you.
 - **Open.** Records use a public lexicon, so anyone can read them or build on them.
 
+## Built in the atproto ethos
+
+ATFolio follows the [atproto ethos](https://atproto.com/articles/atproto-ethos):
+the user, not the server, is at the center. Your data belongs to your identity,
+not to our app.
+
+- **No backend, no database.** The app is static files running in your browser.
+  It signs in with atproto OAuth and writes only to your own PDS. There's no
+  server of ours in between that holds, copies or edits your data.
+- **Collaboration without an owner.** Each collaborator keeps their own copy of a
+  project in their own PDS. Invites and syncing run in each person's browser, by
+  reading the others' public records. Nobody writes to anyone else's PDS, and no
+  one can add themselves to your project. If someone leaves or deletes their
+  account, everyone else's copies keep working
+  ([ADR-0008](docs/decisions/0008-collaboration-without-an-owner.md)).
+- **Open, reusable data.** Profiles and projects are records under the
+  `com.at-folio.*` lexicons, so other apps can read, reuse or build on them.
+
+
 ## Folder structure
 
 ```
@@ -44,6 +63,24 @@ portfolio/
 ```
 
 `client/README.md` describes each folder in `src/` in more detail.
+
+
+## Architecture
+
+There's no backend: the app runs in the browser, signs in with atproto OAuth, and
+reads and writes records directly on each user's PDS.
+
+![Architecture: the ATFolio app in the browser talks to the PLC directory, the user's PDS, other users' PDSes and the Bluesky AppView](docs/diagrams/architecture.svg#gh-light-mode-only)
+![Architecture: the ATFolio app in the browser talks to the PLC directory, the user's PDS, other users' PDSes and the Bluesky AppView](docs/diagrams/architecture-dark.svg#gh-dark-mode-only)
+
+## CI/CD
+
+Every push runs lint, unit tests, the build and end-to-end tests on CircleCI.
+`main` and pull requests are also analyzed by SonarQube Cloud, and release tags
+deploy to Cloudflare Workers.
+
+![CI/CD: GitHub triggers CircleCI, which sends code and coverage to SonarQube Cloud and deploys releases to Cloudflare](docs/diagrams/ci-cd.svg#gh-light-mode-only)
+![CI/CD: GitHub triggers CircleCI, which sends code and coverage to SonarQube Cloud and deploys releases to Cloudflare](docs/diagrams/ci-cd-dark.svg#gh-dark-mode-only)
 
 ## Getting started: Local network with Docker
 
