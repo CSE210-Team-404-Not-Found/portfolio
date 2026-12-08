@@ -24,9 +24,9 @@ test('signs in and out', async ({ page }) => {
   // Sign-in returns to the home page, with the account in the header.
   await expect(page.getByRole('banner').getByText(`@${HANDLE}`)).toBeVisible()
 
-  // Sign out sits in the account's menu, which opens on hover.
+  // Log out sits in the account's menu, which opens on hover.
   await page.getByRole('banner').getByText(`@${HANDLE}`).hover()
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page.getByRole('banner').getByRole('link', { name: /Sign in with Bluesky/ })).toBeVisible()
 })
 
