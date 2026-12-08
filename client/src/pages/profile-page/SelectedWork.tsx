@@ -88,9 +88,9 @@ function ProjectList({
   }
   return (
     <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2">
-      {projects.map((project, i) => (
+      {projects.map((project) => (
         <li key={project.rkey}>
-          <ProjectCard handle={handle} project={project} index={i} />
+          <ProjectCard handle={handle} project={project} />
         </li>
       ))}
       {isOwner && (

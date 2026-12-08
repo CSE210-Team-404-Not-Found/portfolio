@@ -83,7 +83,7 @@ export function ProjectArrangement({ handle, projects, onSave, onDone }: Project
                 <Button variant="secondary" size="sm" disabled={saving || index === ordered.length - 1} aria-label={`Move ${project.title} later`} onClick={() => move(project.rkey, index + 1)} className="p-2 text-taupe disabled:opacity-30"><ArrowDown size={16} aria-hidden="true" /></Button>
               </div>
             </div>
-            <ProjectCard handle={handle} project={project} index={index} linked={false} />
+            <ProjectCard handle={handle} project={project} linked={false} />
           </li>
         ))}
       </ul>

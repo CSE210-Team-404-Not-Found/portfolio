@@ -195,7 +195,7 @@ describe('ProfilePage', () => {
     expect(screen.getByText('Made with ATFolio')).toBeInTheDocument()
   })
 
-  it('shows numbered project cards from their pds that link to each project', async () => {
+  it('shows project cards from their pds that link to each project', async () => {
     mockProfileResponse(200, { did: DID, handle: 'alice.test', displayName: 'Alice' })
     renderAt('/profile/alice.test')
 
@@ -204,9 +204,6 @@ describe('ProfilePage', () => {
       'href',
       '/profile/alice.test/project/3lbreal01',
     )
-    // numbered like the figma
-    expect(screen.getByText('01')).toBeInTheDocument()
-    expect(screen.getByText('02')).toBeInTheDocument()
   })
 
   it('says no projects yet when they have none', async () => {
