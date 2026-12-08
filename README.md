@@ -1,8 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="client/public/brand/atfolio-lockup-dark.svg">
-    <img src="client/public/brand/atfolio-lockup.svg" alt="ATFolio" width="320">
-  </picture>
+  <img src="client/public/brand/atfolio-lockup.svg#gh-light-mode-only" alt="ATFolio" width="320">
+  <img src="client/public/brand/atfolio-lockup-dark.svg#gh-dark-mode-only" alt="ATFolio" width="320">
 </p>
 
 <p align="center">
