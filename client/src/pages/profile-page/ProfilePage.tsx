@@ -23,8 +23,8 @@ import { useSavePortfolioProfile } from '../../profile/useSavePortfolioProfile.t
 import { useSaveProjectOrder } from '../../profile/useSaveProjectOrder.ts'
 import { orderProjects } from '../../profile/project-order.ts'
 
-// wider than the other pages, to fit the two-column hero and the project grid
-const SHELL_CLASS = 'max-w-5xl py-8 sm:px-6'
+// as wide as the project page, to fit the two-column hero and the project grid
+const SHELL_CLASS = 'max-w-7xl py-8 md:px-10 lg:px-12'
 
 // /profile/:handle
 // anyone can see this page, you don't have to be signed in

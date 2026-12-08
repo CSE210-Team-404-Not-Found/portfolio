@@ -35,6 +35,11 @@
 }
 
 @layer base {
+  /* always leaves room for the scrollbar, so pages that scroll and pages that don't line up */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply m-0 bg-canvas font-sans text-ink antialiased;
   }
