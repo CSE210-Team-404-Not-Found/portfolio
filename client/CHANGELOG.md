@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.9.0...client-v0.10.0) (2026-12-09)
+
+
+### Features
+
+* **client:** add light/dark mode ([#97](https://github.com/CSE210-Team-404-Not-Found/portfolio/issues/97)) ([b8cfb55](https://github.com/CSE210-Team-404-Not-Found/portfolio/commit/b8cfb551cc7d73d6be4bfa7f68f93342286275ab))
+
 ## [0.9.0](https://github.com/CSE210-Team-404-Not-Found/portfolio/compare/client-v0.8.0...client-v0.9.0) (2026-12-08)
 
 
