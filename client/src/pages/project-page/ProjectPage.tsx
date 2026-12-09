@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/auth-context.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { PageAccents } from '../../components/PageAccents.tsx'
 import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { ProfileNotFoundError, useProfile } from '../../profile/useProfile.ts'
 import { CollaboratorsSection } from './collaborators/CollaboratorsSection.tsx'
@@ -87,7 +88,8 @@ export function ProjectPage() {
   }
 
   return (
-    <PageShell className="max-w-7xl py-8 md:px-10 lg:px-12">
+    <PageShell className="relative isolate max-w-7xl py-8 md:px-10 lg:px-12">
+      <PageAccents />
       <Link
         to="/profile/$handle"
         params={{ handle }}

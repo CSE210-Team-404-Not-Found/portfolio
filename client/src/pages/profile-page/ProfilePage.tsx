@@ -9,6 +9,7 @@ import { Dialog } from '../../components/ui/Dialog.tsx'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { PageAccents } from '../../components/PageAccents.tsx'
 import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { EditProfileForm } from './EditProfileForm.tsx'
 import { ProfileClosing } from './ProfileClosing.tsx'
@@ -89,7 +90,8 @@ export function ProfilePage() {
   const isOwner = auth.status === 'signed-in' && auth.session.did === profile.did
 
   return (
-    <PageShell className={SHELL_CLASS}>
+    <PageShell className={`relative isolate ${SHELL_CLASS}`}>
+      <PageAccents />
       <ProfileNav
         name={name}
         // only once there's a saved record to look at

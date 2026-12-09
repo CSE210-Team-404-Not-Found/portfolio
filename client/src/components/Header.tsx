@@ -1,9 +1,13 @@
 import type { DidString } from '@atproto/lex'
-import { useEffect, useRef, useState } from 'react'
+import { Moon, Sun } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import { handleOrDid, INVALID_HANDLE } from '../auth/handle.ts'
 import { useProfile } from '../profile/useProfile.ts'
+
+type Theme = 'light' | 'dark'
+const THEME_STORAGE_KEY = 'atfolio-theme'
 
 /**
  * True when the page was loaded by the sign-in redirect, which puts its result
@@ -19,12 +23,22 @@ function isReturningFromSignIn(): boolean {
 export function Header() {
   const auth = useAuth()
   const [returningFromSignIn] = useState(isReturningFromSignIn)
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light',
+  )
+  const toggleTheme = () => setTheme((current) => current === 'dark' ? 'light' : 'dark')
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+  }, [theme])
 
   return (
     <header className="border-b border-ink/0 pt-2">
       <div className="mx-auto flex h-12 w-full items-center justify-between px-6 md:px-8 lg:w-[80vw] lg:px-0">
         <Link to="/" className="shrink-0">
-          <img src="/brand/atfolio-lockup.svg" alt="ATFolio" className="h-8 w-auto" />
+          <img src="/brand/atfolio-lockup.svg" alt="ATFolio" className="h-8 w-auto dark:hidden" />
+          <img src="/brand/atfolio-lockup-dark.svg" alt="" aria-hidden="true" className="hidden h-8 w-auto dark:block" />
         </Link>
         {auth.status === 'signed-out' && (
           <div className="mr-7 ml-auto hidden items-center gap-7 text-label text-ink/70 md:flex">
@@ -33,31 +47,57 @@ export function Header() {
             <a href="/#steps">How it works</a>
           </div>
         )}
-        {auth.status === 'loading' && returningFromSignIn && (
-          <span
-            role="status"
-            className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400"
-          >
-            <span
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900 dark:border-neutral-700 dark:border-t-neutral-100"
-            />
-            Signing you in…
-          </span>
+        {auth.status === 'loading' && (
+          <div className="ml-auto flex items-center gap-3">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            {returningFromSignIn && (
+              <span role="status" className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900 dark:border-neutral-700 dark:border-t-neutral-100"
+                />
+                Signing you in…
+              </span>
+            )}
+          </div>
         )}
         {auth.status === 'signed-in' && (
-          <SignedInUser did={auth.session.did} handle={auth.session.handle} />
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            <SignedInUser did={auth.session.did} handle={auth.session.handle} />
+          </div>
         )}
         {auth.status === 'signed-out' && (
-          <Link
-            to="/login"
-            className="rounded-full bg-ink px-4 py-1.5 text-label font-medium text-white hover:bg-ink/85"
-          >
-            Sign in with Bluesky ↗
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            <Link
+              to="/login"
+              className="rounded-full bg-ink px-4 py-1.5 text-label font-medium text-white hover:bg-ink/85 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
+            >
+              Sign in with Bluesky ↗
+            </Link>
+          </div>
         )}
       </div>
     </header>
+  )
+}
+
+function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+  const nextTheme = theme === 'dark' ? 'light' : 'dark'
+  const Icon = theme === 'dark' ? Sun : Moon
+
+  return (
+    <button
+      type="button"
+      aria-label={`Switch to ${nextTheme} mode`}
+      aria-pressed={theme === 'dark'}
+      title={`Switch to ${nextTheme} mode`}
+      onClick={onToggle}
+      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-taupe hover:bg-warm-gray/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-taupe"
+    >
+      <Icon size={16} aria-hidden="true" />
+    </button>
   )
 }
 
