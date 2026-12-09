@@ -46,10 +46,16 @@ export function HomePage() {
       <section className="isolate mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pt-[clamp(1rem,3vw,2rem)] pb-[clamp(2rem,4vw,4rem)]">
         <div className="relative grid items-start gap-[clamp(1.5rem,3vw,3rem)] pb-[clamp(1rem,3vw,2rem)] md:grid-cols-[3fr_2fr]">
           <img
-            src="page-accents/landing_cloud.svg"
+            src="/page-accents/landing_cloud.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute -top-2 left-[-4%] -z-10 w-[45%] select-none"
+            className="pointer-events-none absolute -top-2 left-[-4%] -z-10 w-[45%] select-none dark:hidden"
+          />
+          <img
+            src="/page-accents/dark_mode/dark_landing_cloud.svg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-2 left-[-4%] -z-10 hidden w-[45%] select-none dark:block"
           />
           <div className="relative z-10 pt-[clamp(0.5rem,1.5vw,1.25rem)]">
             <p className="mb-[clamp(0.5rem,1.2vw,0.875rem)] text-label uppercase text-taupe">A space for everything you make</p>
@@ -71,7 +77,7 @@ export function HomePage() {
 
         <div className="relative z-10 mb-[clamp(1rem,2vw,1.75rem)] flex flex-wrap items-center gap-[clamp(0.75rem,2vw,1.5rem)]">
           <PortfolioLink
-            className="rounded-full bg-ink px-[clamp(0.875rem,1.5vw,1.25rem)] py-[clamp(0.4rem,0.65vw,0.55rem)] text-[clamp(0.8rem,0.85vw,0.875rem)] font-medium text-white hover:bg-ink/85"
+            className="rounded-full bg-ink px-[clamp(0.875rem,1.5vw,1.25rem)] py-[clamp(0.4rem,0.65vw,0.55rem)] text-[clamp(0.8rem,0.85vw,0.875rem)] font-medium text-white hover:bg-ink/85 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
           >
             Create your portfolio ↗
           </PortfolioLink>
@@ -161,7 +167,7 @@ export function HomePage() {
               className={`min-h-[clamp(6.5rem,13vw,9.5rem)] rounded-tl-[clamp(0.75rem,2vw,1.25rem)] rounded-br-[clamp(0.75rem,2vw,1.25rem)] rounded-tr-[0.3rem] rounded-bl-[0.3rem] p-[clamp(0.875rem,1.5vw,1.5rem)] ${
                 index === 1
                   ? 'border-2 border-ink bg-warm-gray'
-                  : 'border-2 border-beige bg-taupe text-white'
+                  : 'border-2 border-beige bg-taupe text-white dark:border-neutral-700 dark:bg-neutral-700'
               }`}
             >
               <p className={`text-[clamp(0.55rem,0.65vw,0.75rem)] uppercase ${index === 1 ? 'text-taupe' : 'text-white/75'}`}>
@@ -265,7 +271,7 @@ export function HomePage() {
           </div>
           <div className="text-left md:text-right">
             <PortfolioLink
-              className="inline-flex items-center gap-[clamp(0.4rem,0.75vw,0.65rem)] rounded-full bg-ink px-[clamp(1rem,2vw,1.5rem)] py-[clamp(0.6rem,1vw,0.8rem)] text-label text-white"
+              className="inline-flex items-center gap-[clamp(0.4rem,0.75vw,0.65rem)] rounded-full bg-ink px-[clamp(1rem,2vw,1.5rem)] py-[clamp(0.6rem,1vw,0.8rem)] text-label text-white dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
             >
               Create your portfolio with Bluesky <ArrowUpRight size={12} />
             </PortfolioLink>

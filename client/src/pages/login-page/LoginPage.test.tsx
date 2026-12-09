@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
@@ -61,6 +61,8 @@ async function submitHandle(handle: string) {
 const MAYA: AuthSession = { did: 'did:plc:test', handle: 'maya.bsky.social' }
 
 beforeEach(() => {
+  localStorage.removeItem('atfolio-theme')
+  document.documentElement.classList.remove('dark')
   // Profile lookups fail in tests, so the header falls back to a letter.
   vi.stubGlobal(
     'fetch',
@@ -70,6 +72,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  localStorage.removeItem('atfolio-theme')
+  document.documentElement.classList.remove('dark')
 })
 
 describe('LoginPage', () => {
@@ -203,6 +207,22 @@ describe('AuthErrorBanner', () => {
 })
 
 describe('Header', () => {
+  it('toggles and remembers the selected theme', async () => {
+    renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Switch to dark mode' }))
+
+    expect(document.documentElement).toHaveClass('dark')
+    expect(localStorage.getItem('atfolio-theme')).toBe('dark')
+
+    cleanup()
+    renderApp({ initial: { status: 'signed-in', session: MAYA } }, '/')
+
+    expect(await screen.findByRole('button', { name: 'Switch to light mode' })).toHaveAttribute('aria-pressed', 'true')
+    expect(document.documentElement).toHaveClass('dark')
+  })
+
   it('signs out and shows the sign-in link again', async () => {
     const signOut = vi.fn()
     renderApp({ initial: { status: 'signed-in', session: MAYA }, signOut }, '/')
