@@ -46,7 +46,7 @@ export function HomePage() {
       <section className="isolate mx-auto w-full max-w-7xl px-4 md:px-10 lg:px-12 pt-[clamp(1rem,3vw,2rem)] pb-[clamp(2rem,4vw,4rem)]">
         <div className="relative grid items-start gap-[clamp(1.5rem,3vw,3rem)] pb-[clamp(1rem,3vw,2rem)] md:grid-cols-[3fr_2fr]">
           <img
-            src="/landing_cloud.svg"
+            src="page-accents/landing_cloud.svg"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute -top-2 left-[-4%] -z-10 w-[45%] select-none"
@@ -123,7 +123,7 @@ export function HomePage() {
               <article className="aspect-[1.9] rounded-tl-[20px] rounded-br-[20px] rounded-tr-[5px] rounded-bl-[5px] border border-taupe bg-warm-gray p-[clamp(0.75rem,1.25vw,1.5rem)]">
                 <div className="flex justify-between text-[clamp(7px,0.6vw,10px)] text-taupe/70"><span>[2]</span><span>↗</span></div>
                 <img
-                  src="/Sound%20waveform.svg"
+                  src="page-accents/Sound%20waveform.svg"
                   alt=""
                   aria-hidden="true"
                   className="mx-auto mt-2 block h-[clamp(3.5rem,8vw,10rem)] w-full object-contain"

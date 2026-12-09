@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useAuth } from '../../auth/auth-context.ts'
 import { LoadingStatus } from '../../components/ui/LoadingStatus.tsx'
 import { PageShell } from '../../components/ui/PageShell.tsx'
+import { PageAccents } from '../../components/PageAccents.tsx'
 import { useDocumentTitle } from '../../components/useDocumentTitle.ts'
 import { useProfile } from '../../profile/useProfile.ts'
 import { ProjectEditor } from './ProjectEditor.tsx'
@@ -20,7 +21,8 @@ export function NewProjectPage() {
     auth.status === 'signed-in' && auth.session.did === profile.data?.did ? auth.session.did : undefined
 
   return (
-    <PageShell className="max-w-7xl py-8 md:px-10 lg:px-12">
+    <PageShell className="relative isolate max-w-7xl py-8 md:px-10 lg:px-12">
+      <PageAccents />
       <Link
         to="/profile/$handle"
         params={{ handle }}
